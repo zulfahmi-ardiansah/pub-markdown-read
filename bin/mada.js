@@ -47,6 +47,9 @@ Examples
 
 /* ---------- Arguments ---------- */
 
+/* "1 page", "2 pages". */
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function fail(message) {
   console.error(`mada: ${message}`);
   process.exit(1);
@@ -235,7 +238,7 @@ function serve(opts) {
     const urls = urlsFor(opts.host, port);
     console.log(`\n  mada is serving ${root}\n`);
     urls.forEach((u, i) => console.log(`  ${i === 0 ? 'Local:  ' : 'Network:'} ${u}`));
-    console.log(`\n  ${scan.pageCount} pages, ${scan.folderCount} folders, languages ${scan.langs.join(', ')}`);
+    console.log(`\n  ${count(scan.pageCount, 'page')}, ${count(scan.folderCount, 'folder')}, languages ${scan.langs.join(', ')}`);
     if (!scan.pageCount) console.log('  No .md files found yet; add some and reload.');
     console.log('  Press Ctrl+C to stop.\n');
     if (opts.open) openBrowser(urls[0]);
@@ -292,7 +295,7 @@ function build(opts) {
   fs.writeFileSync(path.join(out, BUILD_MARK), `Made by mada build. The whole folder is replaced on the next build.\n`);
 
   console.log(`\n  Built ${out}`);
-  console.log(`  ${scan.pageCount} pages, ${files} files copied, languages ${scan.langs.join(', ')}`);
+  console.log(`  ${count(scan.pageCount, 'page')}, ${count(files, 'file')} copied, languages ${scan.langs.join(', ')}`);
   console.log('  Upload the folder to any static host; the site must be served over http(s), not opened as a file.\n');
 }
 
