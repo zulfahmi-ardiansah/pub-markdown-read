@@ -1,0 +1,26 @@
+# Dependencies (none required; here in case tooling is added later)
+node_modules/
+
+# Static builds (mada build)
+dist/
+
+# Browser automation and screenshots from local testing
+.playwright-mcp/
+test-results/
+playwright-report/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

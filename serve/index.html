@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Content Security Policy: scripts only from this site and jsDelivr (no inline scripts), data requests
+     only to this site, no plugins, forms or frames. Alpine.js needs 'unsafe-eval'; Tailwind's browser build
+     injects styles, hence 'unsafe-inline' for styles. Markdown images may come from any https: host.
+     To serve docs or images from another origin, add it to connect-src / img-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Docs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230ea5e9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E">
+
+<!-- Before first paint: theme, colours and text size (see the file for details). -->
+<script src="assets/boot.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+<!-- Tailwind compiler config. It must stay inline: the browser build only reads <style type="text/tailwindcss">. -->
+<style type="text/tailwindcss">
+  @custom-variant dark (&:where(.dark, .dark *));
+  @theme {
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  }
+  /* Design tokens: the values live in assets/app.css and switch with the theme. */
+  @theme inline {
+    --color-accent: var(--accent);
+    --color-accent-shell: var(--accent-shell);
+    --color-shell-fg: var(--shell-fg);
+    --color-shell-muted: var(--shell-muted);
+    --color-shell-primary: var(--shell-primary);
+    --color-success: var(--success);
+    --color-danger: var(--danger);
+    --color-shell: var(--shell);
+    --color-sheet: var(--sheet);
+    --color-ink: var(--fg-strong);
+    --color-body: var(--fg);
+    --color-muted: var(--muted);
+    --color-line: var(--border);
+    --color-surface: var(--surface);
+    --color-surface-2: var(--surface-2);
+  }
+</style>
+
+<link rel="stylesheet" href="assets/app.css">
+
+<script src="https://cdn.jsdelivr.net/npm/markdown-it@15.0.3/dist/browser/markdown-it.umd.min.js" integrity="sha384-ARStLecQmtLYjBgfD3+w+irhiSoLTnFk/ne6c0gRWQKQtC9791ZLMQ9D3OaBISt3" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.min.js" integrity="sha384-9Eacb80ywplqCp0P/bR61+zYn5Pg2LmQ7T8rppdoKHcQMmXbRh1wHwRC8avUJvnz" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js" integrity="sha384-o6FXhuZPtHyHq8dTDlMKcfaSO4T+4d3NeX02xDZNTUExIiFJyVhcp0IPJDY7WpIz" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js" integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix" crossorigin="anonymous" defer></script>
+<script src="assets/app.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" integrity="sha384-xIMl+lkjsDN8G/RIDBscY4bn6EwDgUiYfxXAt02gtaARqjJCvekwd9j1fMnY6n5x" crossorigin="anonymous" defer></script>
+</head>
+
+<body class="shell-bg min-h-screen font-sans text-body antialiased">
+<div x-data="app()" x-cloak class="relative overflow-x-clip lg:flex"
+     x-effect="document.documentElement.style.overflow = (search.open || drawerOpen) ? 'hidden' : ''">
+
+  <!-- Drawer scrim (mobile) -->
+  <div x-show="drawerOpen" x-transition:enter="backdrop-enter" x-transition:enter-start="opacity-0"
+       x-transition:leave="backdrop-leave" x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-40 bg-slate-950/60 lg:hidden" @click="drawerOpen = false"></div>
+
+  <!-- ================= Sidebar (on the dark frame) ================= -->
+  <aside x-ref="sidebar" class="sidebar shell-bg fixed inset-y-0 left-0 z-50 flex w-[19.5rem] max-w-[88vw] shrink-0 lg:w-[18rem] flex-col text-shell-fg lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:translate-x-0"
+         :class="[drawerOpen ? 'translate-x-0' : '-translate-x-full', collapsed ? 'is-collapsed' : '']"
+         x-effect="$el.inert = !wide && !drawerOpen">
+
+    <!-- Brand -->
+    <div class="flex items-center gap-3 px-4 pb-4 pt-5">
+      <a href="#/" class="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1">
+        <template x-if="logoSrc">
+          <img :src="logoSrc" alt="" class="h-8 w-auto max-w-[9rem] shrink-0 object-contain">
+        </template>
+        <template x-if="!logoSrc">
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-shell-primary text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)]"
+                x-text="monogram" aria-hidden="true"></span>
+        </template>
+        <span class="min-w-0" x-show="site.showName || !logoSrc">
+          <span class="block truncate text-sm font-semibold leading-5 text-white" x-text="site.name"></span>
+        </span>
+      </a>
+      <button type="button" class="grid size-[44px] place-items-center rounded-lg text-shell-muted hover:bg-white/10 hover:text-white lg:hidden"
+              @click="drawerOpen = false" :aria-label="L.closeMenu" x-html="icon('x', 18)"></button>
+    </div>
+
+    <!-- Search -->
+    <div class="px-4">
+      <button type="button" @click="openSearch()"
+              class="flex h-[44px] w-full items-center gap-2 rounded-lg bg-white/[0.08] px-3 text-sm text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white lg:h-9">
+        <span x-html="icon('search', 16)"></span>
+        <span x-text="L.search"></span>
+        <span class="ml-auto hidden items-center gap-1 sm:flex" aria-hidden="true">
+          <kbd class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-shell-muted">Ctrl</kbd>
+          <kbd class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-shell-muted">K</kbd>
+        </span>
+      </button>
+    </div>
+
+    <!-- Tree -->
+    <nav x-ref="sidebarNav" class="mt-4 flex-1 overflow-y-auto px-3 pb-4" :aria-label="L.navLabel">
+      <ul>
+        <template x-for="row in visibleRows" :key="row.key">
+          <li class="py-0.5" :style="guideStyle(row.depth)">
+            <template x-if="row.folder">
+              <button type="button" @click="toggleFolder(row.key)" :style="indentStyle(row.depth)"
+                      :aria-expanded="!!openFolders[row.key]"
+                      class="flex min-h-[44px] w-full items-start gap-3 rounded-lg py-3 pr-2 text-left text-sm leading-5 text-shell-fg transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2">
+                <span x-show="row.icon" class="flex h-5 items-center text-shell-muted" x-html="icon(row.icon)"></span>
+                <span class="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]" x-text="t(row.title)"></span>
+                <span class="flex h-5 items-center text-shell-muted/60 transition-transform duration-150"
+                      :class="openFolders[row.key] ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
+              </button>
+            </template>
+            <template x-if="!row.folder">
+              <a :href="href(row.path)" :style="indentStyle(row.depth)"
+                 :data-active="row.path === page.path"
+                 :aria-current="row.path === page.path ? 'page' : null"
+                 class="relative flex min-h-[44px] items-start gap-3 rounded-lg py-3 pr-2 text-sm leading-5 transition-colors lg:min-h-0 lg:py-2"
+                 :class="row.path === page.path
+                   ? 'bg-accent-shell/15 font-medium text-white ring-1 ring-inset ring-accent-shell/20 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent-shell'
+                   : 'text-shell-fg hover:bg-white/[0.08] hover:text-white'">
+                <span x-show="row.icon" class="flex h-5 items-center" :class="row.path === page.path ? 'text-accent-shell' : 'text-shell-muted'" x-html="icon(row.icon)"></span>
+                <span class="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]" x-text="t(row.title)"></span>
+              </a>
+            </template>
+          </li>
+        </template>
+      </ul>
+    </nav>
+
+    <!-- Preferences: one trigger at the foot of the sidebar; the options open above it. -->
+    <div class="relative border-t border-white/[0.12] p-3" x-data="{ prefsOpen: false }"
+         @click.outside="prefsOpen = false"
+         @keydown.escape.stop="if (prefsOpen) { prefsOpen = false; $refs.prefsBtn.focus(); }">
+      <div id="prefs-panel" x-show="prefsOpen" x-cloak role="group" :aria-label="L.preferences"
+           x-transition:enter="pop-enter" x-transition:enter-start="pop-from"
+           x-transition:leave="pop-leave" x-transition:leave-end="pop-from"
+           class="pop-origin absolute inset-x-3 bottom-full z-30 mb-2 rounded-xl border border-line bg-sheet p-1.5 text-ink shadow-xl shadow-black/25">
+        <div role="radiogroup" :aria-label="L.theme">
+          <p class="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted" x-text="L.theme"></p>
+          <template x-for="opt in themeOptions" :key="opt.value">
+            <button type="button" role="radio" :aria-checked="(themePref === opt.value).toString()" @click="setTheme(opt.value)"
+                    class="group grid min-h-[44px] w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface aria-checked:font-medium aria-checked:text-ink lg:min-h-9">
+              <span class="size-1.5 rounded-full group-aria-checked:bg-ink"></span>
+              <span class="text-muted group-aria-checked:text-ink" x-html="icon(opt.icon, 16)"></span>
+              <span x-text="opt.short"></span>
+            </button>
+          </template>
+        </div>
+        <div x-show="multiLang" role="radiogroup" :aria-label="L.language" class="-mx-1.5 mt-1.5 border-t border-line px-1.5 pt-1.5">
+          <p class="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted" x-text="L.language"></p>
+          <template x-for="l in site.langs" :key="l">
+            <button type="button" role="radio" :aria-checked="(l === lang).toString()" @click="setLang(l)" :lang="l"
+                    class="group grid min-h-[44px] w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface aria-checked:font-medium aria-checked:text-ink lg:min-h-9">
+              <span class="size-1.5 rounded-full group-aria-checked:bg-ink"></span>
+              <span class="text-center text-[0.6875rem] font-semibold uppercase text-muted group-aria-checked:text-ink" x-text="l"></span>
+              <span x-text="nativeLangName(l)"></span>
+            </button>
+          </template>
+        </div>
+        <div class="-mx-1.5 mt-1.5 flex items-center justify-between gap-2 border-t border-line pl-4 pr-1.5 pt-1.5" role="group" :aria-label="L.textSize">
+          <span class="text-sm" x-text="L.textSize"></span>
+          <div class="flex items-center">
+            <button type="button" @click="stepFont(-1)" :disabled="!canShrink" :aria-label="L.textSmaller" :title="L.textSmaller"
+                    class="grid size-[44px] place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent lg:size-9"
+                    x-html="icon('a-arrow-down', 16)"></button>
+            <button type="button" @click="setFontScale(1)" :aria-label="L.textReset + ' (' + fontPercent + ')'" :title="L.textReset"
+                    class="h-[44px] min-w-12 rounded-lg px-1 text-sm font-medium tabular-nums transition-colors hover:bg-surface lg:h-9"
+                    :class="fontScale === 1 ? 'text-muted' : 'text-accent'"
+                    x-text="fontPercent"></button>
+            <button type="button" @click="stepFont(1)" :disabled="!canGrow" :aria-label="L.textLarger" :title="L.textLarger"
+                    class="grid size-[44px] place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent lg:size-9"
+                    x-html="icon('a-arrow-up', 16)"></button>
+          </div>
+        </div>
+        <p class="sr-only" aria-live="polite" x-text="fontPercent"></p>
+      </div>
+
+      <button type="button" x-ref="prefsBtn" @click="prefsOpen = !prefsOpen" :aria-expanded="prefsOpen.toString()" aria-controls="prefs-panel"
+              class="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm leading-5 transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2"
+              :class="prefsOpen ? 'bg-white/[0.08] text-white' : 'text-shell-fg'">
+        <span class="flex h-5 items-center text-shell-muted" x-html="icon('settings-2', 16)"></span>
+        <span class="min-w-0 flex-1 truncate" x-text="L.preferences"></span>
+        <span class="flex h-5 items-center text-shell-muted/60" x-html="icon('chevrons-up-down', 14)"></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ================= Sheet ================= -->
+  <div class="relative min-w-0 flex-1 lg:py-3 lg:pr-3">
+    <div x-ref="sheet"
+         class="sheet relative min-h-screen bg-sheet lg:h-[calc(100vh-1.5rem)] lg:min-h-0 lg:overflow-y-auto lg:rounded-2xl lg:shadow-[0_1px_2px_rgba(2,6,23,.25),0_24px_48px_-16px_rgba(2,6,23,.5)] lg:ring-1 lg:ring-white/[0.06]">
+
+      <!-- Top bar -->
+      <header x-ref="topbar" class="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-line bg-sheet/85 px-3 backdrop-blur-md sm:px-4 lg:px-5">
+        <button type="button" class="grid size-[44px] place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink lg:hidden"
+                @click="drawerOpen = true" :aria-label="L.openMenu" x-html="icon('menu', 20)"></button>
+        <button type="button" class="hidden size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink lg:grid"
+                @click="toggleCollapsed()" :aria-label="L.toggleSidebar" :aria-expanded="!collapsed" x-html="icon('panel-left', 18)"></button>
+        <span class="mx-1 hidden h-5 w-px bg-line lg:block" aria-hidden="true"></span>
+
+        <nav class="min-w-0 flex-1" :aria-label="L.breadcrumb">
+          <ol class="flex min-w-0 items-center gap-1 text-sm">
+            <li class="shrink-0">
+              <a :href="homeHref" :aria-label="L.home" :title="L.home"
+                 class="grid size-[44px] place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:size-8"
+                 x-html="icon('house', 16)"></a>
+            </li>
+            <template x-for="(c, i) in crumbs" :key="c.key">
+              <li class="flex min-w-0 items-center gap-1">
+                <span class="shrink-0 text-muted/60" x-html="icon('chevron-right', 14)" aria-hidden="true"></span>
+                <a :href="c.href" :title="c.title" x-text="c.title"
+                   class="truncate rounded-md px-2 py-3 leading-5 transition-colors hover:bg-surface-2 hover:text-ink lg:py-1"
+                   :class="i === crumbs.length - 1 ? 'font-medium text-body' : 'text-muted'"></a>
+              </li>
+            </template>
+          </ol>
+        </nav>
+
+        <button type="button" @click="openSearch()" :aria-label="L.search"
+                class="grid size-[44px] place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+                :class="collapsed ? 'lg:size-9' : 'lg:hidden'" x-html="icon('search', 18)"></button>
+      </header>
+
+      <div class="relative">
+        <div class="bg-grid pointer-events-none absolute inset-x-0 top-0 h-80" aria-hidden="true"></div>
+
+        <div class="relative flex justify-center gap-10 px-5 sm:px-8 lg:px-10">
+          <main class="reading-col w-full min-w-0 pb-12 pt-8 lg:pt-10">
+
+            <!-- Config failed: same anatomy as a page, with red reserved for the error itself. -->
+            <template x-if="manifestError">
+              <div class="page-enter">
+                <header class="border-b border-line pb-6">
+                  <p class="mb-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-danger">
+                    <span x-html="icon('circle-alert', 14)"></span><span x-text="L.errorLabel"></span>
+                  </p>
+                  <h1 class="page-title font-semibold tracking-tight text-ink" x-text="L.manifestError"></h1>
+                  <p class="page-lede mt-4 max-w-[60ch] text-muted" x-text="L.manifestErrorBody"></p>
+                </header>
+                <div x-show="location.protocol === 'file:'" role="note"
+                     class="mt-6 flex max-w-[72ch] items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-body">
+                  <span class="mt-0.5 text-accent" x-html="icon('info', 16)"></span>
+                  <span x-text="L.fileProtocol"></span>
+                </div>
+                <pre class="mt-6 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-danger/25 bg-danger/5 px-4 py-3 font-mono text-[0.8125rem] leading-relaxed text-danger"
+                     x-text="manifestError"></pre>
+              </div>
+            </template>
+
+            <!-- Loading -->
+            <template x-if="!manifestError && page.status === 'loading'">
+              <div class="skeleton-delay"><div class="animate-pulse space-y-4" aria-busy="true" :aria-label="L.loading">
+                <div class="h-9 w-2/5 rounded-lg bg-surface-2"></div>
+                <div class="h-5 w-3/5 rounded-md bg-surface-2"></div>
+                <div class="h-8 w-36 rounded-lg bg-surface-2"></div>
+                <div class="!mt-10 h-4 w-full rounded bg-surface-2"></div>
+                <div class="h-4 w-11/12 rounded bg-surface-2"></div>
+                <div class="h-4 w-4/5 rounded bg-surface-2"></div>
+              </div></div>
+            </template>
+
+            <!-- Not found: laid out like a page (header, divider, body), with ways forward instead of a dead end. -->
+            <template x-if="!manifestError && page.status === 'notfound'">
+              <div class="page-enter">
+                <header class="border-b border-line pb-6">
+                  <p class="mb-2 text-[0.8125rem] font-semibold text-accent">404</p>
+                  <h1 class="page-title font-semibold tracking-tight text-ink" x-text="L.notFound"></h1>
+                  <p class="page-lede mt-4 max-w-[60ch] text-muted" x-text="L.notFoundBody"></p>
+                  <p class="mt-3 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
+                    <span x-text="L.notFoundPath"></span>
+                    <code class="rounded-[5px] border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.75rem] text-ink [overflow-wrap:anywhere]"
+                          x-text="page.path"></code>
+                  </p>
+                  <div class="mt-6 flex flex-wrap items-center gap-2">
+                    <a :href="homeHref"
+                       class="inline-flex h-[44px] items-center gap-2 rounded-md bg-accent px-3 text-[0.8125rem] font-medium text-sheet transition-opacity hover:opacity-90 lg:h-8">
+                      <span x-html="icon('house', 14)"></span><span x-text="L.backHome"></span>
+                    </a>
+                    <button type="button" @click="openSearch()"
+                            class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface lg:h-8">
+                      <span class="text-muted" x-html="icon('search', 14)"></span><span x-text="L.searchDocs"></span>
+                      <kbd class="hidden rounded border border-line bg-surface px-1 font-sans text-[0.6875rem] text-muted lg:inline">Ctrl K</kbd>
+                    </button>
+                  </div>
+                </header>
+
+                <section x-show="notFoundSuggestions.length" class="mt-8" aria-labelledby="nf-suggest">
+                  <h2 id="nf-suggest" class="mb-3 text-sm font-semibold text-ink" x-text="L.notFoundSuggest"></h2>
+                  <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <template x-for="s in notFoundSuggestions" :key="s.path">
+                      <li>
+                        <a :href="href(s.path)"
+                           class="group flex h-full items-start gap-3 rounded-lg border border-line px-4 py-3 transition-colors hover:border-accent/30 hover:bg-surface">
+                          <span class="flex h-5 items-center text-muted group-hover:text-accent" x-html="icon(s.icon, 16)"></span>
+                          <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold leading-5 text-ink [overflow-wrap:anywhere]" x-text="s.title"></span>
+                            <span x-show="s.crumb" class="mt-1 block text-[0.8125rem] leading-5 text-muted" x-text="s.crumb"></span>
+                          </span>
+                          <span class="flex h-5 items-center text-muted transition-transform group-hover:translate-x-0.5" x-html="icon('chevron-right', 14)"></span>
+                        </a>
+                      </li>
+                    </template>
+                  </ul>
+                </section>
+              </div>
+            </template>
+
+            <!-- Page -->
+            <template x-if="!manifestError && page.status === 'ok'">
+              <div class="page-enter">
+                <header class="border-b border-line pb-6">
+                  <h1 class="page-title font-semibold tracking-tight text-ink" x-text="page.title"></h1>
+                  <p x-show="page.description" class="page-lede mt-4 max-w-[60ch] text-muted" x-text="page.description"></p>
+                  <div class="mt-6 flex flex-wrap items-center gap-2">
+                    <button type="button" @click="copyMarkdown()"
+                            class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 lg:h-8 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
+                      <span :class="copied ? 'text-success' : 'text-muted'" x-html="icon(copied ? 'check' : 'copy', 14)"></span>
+                      <span x-text="copied ? L.copied : L.copyMarkdown"></span>
+                    </button>
+                    <span x-show="readingMinutes" class="inline-flex h-[44px] items-center gap-2 px-2 lg:h-8 text-[0.8125rem] text-muted">
+                      <span x-html="icon('clock', 14)"></span><span x-text="readingText()"></span>
+                    </span>
+                  </div>
+                </header>
+
+                <div x-show="page.missing" role="status"
+                     class="mt-6 flex max-w-[72ch] items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-body">
+                  <span class="mt-0.5 text-accent" x-html="icon('languages', 16)"></span>
+                  <span x-text="notTranslatedText()"></span>
+                </div>
+
+                <article x-ref="article" class="doc mt-8" x-html="page.html" @click="onArticleClick($event)"></article>
+
+                <nav class="pager mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2" x-show="prevPage || nextPage" :aria-label="L.pageNav">
+                  <div>
+                    <template x-if="prevPage">
+                      <a :href="href(prevPage.path)" rel="prev"
+                         class="group flex h-full flex-col gap-1 rounded-lg border border-line px-4 py-3 transition-colors hover:border-accent/30 hover:bg-surface">
+                        <span class="flex items-start gap-1.5 text-sm font-semibold leading-5 text-ink">
+                          <span data-pager-icon class="flex h-5 shrink-0 items-center text-muted transition-transform group-hover:-translate-x-0.5" x-html="icon('chevron-left', 14)"></span>
+                          <span data-pager-title class="[overflow-wrap:anywhere]" x-text="t(prevPage.title)"></span>
+                        </span>
+                        <span class="text-[0.8125rem] leading-5 text-muted" x-text="L.prev"></span>
+                      </a>
+                    </template>
+                  </div>
+                  <div>
+                    <template x-if="nextPage">
+                      <a :href="href(nextPage.path)" rel="next"
+                         class="group flex h-full flex-col items-end gap-1 rounded-lg border border-line px-4 py-3 text-right transition-colors hover:border-accent/30 hover:bg-surface">
+                        <span class="flex items-start gap-1.5 text-sm font-semibold leading-5 text-ink">
+                          <span data-pager-title class="[overflow-wrap:anywhere]" x-text="t(nextPage.title)"></span>
+                          <span data-pager-icon class="flex h-5 shrink-0 items-center text-muted transition-transform group-hover:translate-x-0.5" x-html="icon('chevron-right', 14)"></span>
+                        </span>
+                        <span class="text-[0.8125rem] leading-5 text-muted" x-text="L.next"></span>
+                      </a>
+                    </template>
+                  </div>
+                </nav>
+              </div>
+            </template>
+          </main>
+
+          <!-- ================= On this page ================= -->
+          <aside class="hidden w-56 shrink-0 xl:block">
+            <div class="sticky top-12 max-h-[calc(100vh-4.5rem)] overflow-y-auto pb-8 pt-8 lg:pt-10" x-show="page.status === 'ok' && page.toc.length">
+              <p class="mb-3 flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">
+                <span x-html="icon('text-align-start', 14)"></span><span x-text="L.onThisPage"></span>
+              </p>
+              <div class="relative" x-ref="toc">
+                <div class="absolute inset-y-0 left-0 w-px bg-line" aria-hidden="true"></div>
+                <div class="toc-thumb absolute left-0 top-0 h-px w-0.5 bg-accent" aria-hidden="true"
+                     :style="`transform:translateY(${thumb.top}px) scaleY(${thumb.height || 1});opacity:${thumb.height ? 1 : 0}`"></div>
+                <template x-for="item in page.toc" :key="item.id">
+                  <a :href="href(page.path, { h: item.id })" :data-toc="item.id"
+                     class="block py-1 text-[0.8125rem] leading-snug transition-colors"
+                     :class="[item.level === 3 ? 'pl-7' : 'pl-4',
+                              activeIds.includes(item.id) ? 'font-medium text-accent' : 'text-muted hover:text-ink']"
+                     x-text="item.text"></a>
+                </template>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Search dialog =================
+       No open/close animation on purpose: it is opened with Ctrl K, often, and must feel instant. -->
+  <div x-show="search.open" class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" :aria-label="L.search">
+    <div class="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" @click="closeSearch()"></div>
+    <div class="relative mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-2xl bg-sheet shadow-2xl ring-1 ring-line">
+      <div class="flex items-center gap-3 border-b border-line px-4">
+        <span class="text-muted" x-html="icon('search', 18)"></span>
+        <input x-ref="searchInput" type="search" x-model="search.query" :placeholder="L.searchPlaceholder" :aria-label="L.searchPlaceholder"
+               @input.debounce.120ms="runSearch()"
+               @keydown.arrow-down.prevent="moveActive(1)" @keydown.arrow-up.prevent="moveActive(-1)"
+               @keydown.enter.prevent="chooseActive()"
+               class="search-field h-12 flex-1 bg-transparent text-[0.9375rem] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden">
+        <button type="button" @click="closeSearch()" class="rounded-md border border-line px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted hover:text-ink">Esc</button>
+      </div>
+      <div class="max-h-[60vh] overflow-y-auto p-2" x-ref="searchList">
+        <p x-show="search.loading" class="px-3 py-8 text-center text-sm text-muted" x-text="L.searchIndexing"></p>
+        <p x-show="!search.loading && !search.query.trim()" class="px-3 py-8 text-center text-sm text-muted" x-text="L.searchEmpty"></p>
+        <p x-show="!search.loading && search.query.trim() && !search.results.length" class="px-3 py-8 text-center text-sm text-muted">
+          <span x-text="L.searchNoResults"></span> “<span class="font-medium text-ink" x-text="search.query.trim()"></span>”
+        </p>
+        <template x-for="(r, i) in search.results" :key="r.id">
+          <a :href="r.href" :data-index="i" @click="closeSearch()" @mousemove="search.active = i"
+             class="block rounded-lg px-3 py-3"
+             :class="i === search.active ? 'bg-accent/10' : ''">
+            <span x-show="r.crumb.length" class="mb-1 block truncate pl-6 text-[0.6875rem] font-medium uppercase tracking-wide text-muted" x-text="r.crumb.join(' / ')"></span>
+            <span class="flex items-center gap-2 text-sm font-medium text-ink">
+              <span class="text-muted" x-html="icon(r.heading ? 'hash' : 'file-text', 14)"></span>
+              <span x-text="r.pageTitle"></span>
+              <template x-if="r.heading">
+                <span class="flex items-center gap-2 text-muted">
+                  <span x-html="icon('chevron-right', 13)"></span><span x-text="r.heading"></span>
+                </span>
+              </template>
+            </span>
+            <span class="mt-1 block pl-6 text-[0.8125rem] leading-relaxed text-muted line-clamp-2" x-html="r.snippet"></span>
+          </a>
+        </template>
+      </div>
+      <div class="flex gap-4 border-t border-line bg-surface px-4 py-2 text-[0.6875rem] text-muted">
+        <span><kbd class="font-mono">↑↓</kbd> <span x-text="L.searchNavigate"></span></span>
+        <span><kbd class="font-mono">↵</kbd> <span x-text="L.searchSelect"></span></span>
+        <span><kbd class="font-mono">esc</kbd> <span x-text="L.searchClose"></span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div x-show="toast" x-transition:enter="toast-enter" x-transition:enter-start="toast-from"
+       x-transition:leave="toast-leave" x-transition:leave-end="toast-from" role="status"
+       class="fixed bottom-6 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-sheet shadow-lg">
+    <span x-html="icon('check', 14)"></span><span x-text="toast"></span>
+  </div>
+</div>
+</body>
+</html>

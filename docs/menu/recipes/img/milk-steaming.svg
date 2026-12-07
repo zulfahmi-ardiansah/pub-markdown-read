@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 150" role="img" aria-labelledby="t">
+  <title id="t">Tahap memanaskan susu: kembangkan 20-35 °C, haluskan 35-60 °C, berhenti 60-65 °C, terlalu panas di atas 65 °C (Stretch, roll, stop, too hot)</title>
+  <defs>
+    <clipPath id="bar"><rect x="40" y="76" width="620" height="18" rx="9"/></clipPath>
+  </defs>
+  <rect width="700" height="150" rx="12" fill="#081b3a"/>
+  <g font-family="Inter, system-ui, sans-serif" text-anchor="middle">
+    <text x="124" y="46" font-size="14" font-weight="600" fill="#e8eef8">Kembangkan</text>
+    <text x="124" y="63" font-size="11" fill="#9db0cf">Stretch</text>
+    <text x="350" y="46" font-size="14" font-weight="600" fill="#e8eef8">Haluskan</text>
+    <text x="350" y="63" font-size="11" fill="#9db0cf">Roll</text>
+    <text x="519" y="46" font-size="14" font-weight="600" fill="#5fd9a0">Berhenti</text>
+    <text x="519" y="63" font-size="11" fill="#9db0cf">Stop</text>
+    <text x="608" y="46" font-size="14" font-weight="600" fill="#ff8a80">Terlalu panas</text>
+    <text x="608" y="63" font-size="11" fill="#9db0cf">Too hot</text>
+  </g>
+  <g clip-path="url(#bar)">
+    <rect x="40" y="76" width="169" height="18" fill="#1373d6"/>
+    <rect x="209" y="76" width="282" height="18" fill="#5aa7f5"/>
+    <rect x="491" y="76" width="57" height="18" fill="#5fd9a0"/>
+    <rect x="548" y="76" width="112" height="18" fill="#ff8a80"/>
+  </g>
+  <g stroke="#223e6b" stroke-width="1.5">
+    <line x1="40" y1="98" x2="40" y2="104"/>
+    <line x1="209" y1="98" x2="209" y2="104"/>
+    <line x1="491" y1="98" x2="491" y2="104"/>
+    <line x1="548" y1="98" x2="548" y2="104"/>
+    <line x1="660" y1="98" x2="660" y2="104"/>
+  </g>
+  <g font-family="Inter, system-ui, sans-serif" font-size="11" fill="#9db0cf" text-anchor="middle">
+    <text x="40" y="120" text-anchor="start">20 °C</text>
+    <text x="209" y="120">35 °C</text>
+    <text x="491" y="120">60 °C</text>
+    <text x="548" y="120">65 °C</text>
+    <text x="660" y="120" text-anchor="end">75 °C</text>
+  </g>
+</svg>

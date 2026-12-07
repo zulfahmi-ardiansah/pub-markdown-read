@@ -1,0 +1,471 @@
+/*
+ * app.css: styles that Tailwind utility classes do not cover. Sections, in order:
+ *   Tokens             colours per theme (light on :root, dark on .dark)
+ *   Sizing             whole-UI scale and the reading size
+ *   Shell              the dark frame, sidebar and reading sheet, scrolling, focus rings
+ *   Rendered markdown  rendered content (.doc): text, lists, code, tables, anchors, callouts
+ *   Code highlight     highlight.js token colours
+ *   Page               page header, prev/next pager, reading column, search highlight
+ *   Motion             easing tokens, drawer, sidebar collapse, popover, toast, page fade
+ * Rules here are not in a cascade layer, so they win over Tailwind utilities of equal specificity.
+ */
+
+[x-cloak] { display: none !important; }
+
+/* ---------- Tokens ----------
+   shell : the dark frame behind the sidebar and around the sheet (mada.json "shell")
+   sheet : the reading surface
+   accent: mada.json "color"
+   shell-* : colours on the dark frame: text, muted text, the logo tile and the highlight (accent-shell)
+   success / danger / evidence / warning: status colours, also used by callouts
+   Palette: the navy family of the onboarding app (sidebar #06244a, ink #0a2a52, primary #005eb8). */
+:root {
+  --shell: var(--shell-light, #06244a);
+  --shell-top: color-mix(in srgb, var(--shell), #1373d6 42%);
+  --shell-bottom: color-mix(in srgb, var(--shell), #000 18%);
+  --shell-fg: #c3d3ea;
+  --shell-muted: #abbcd6;
+  --shell-primary: #1373d6;
+  --accent-shell: #8cbeff;
+  --sheet: #ffffff;
+  --accent: var(--accent-light, #005eb8);
+  --fg: #2a3a55;
+  --fg-strong: #0a2a52;
+  --muted: #47607f;
+  --border: #dce5f0;
+  --surface: #f7f9fc;
+  --surface-2: #eef2f8;
+  --code-bg: #f7f9fc;
+  --grid-line: rgba(10, 42, 82, .045);
+  --success: #0d7c4d;
+  --danger: #b42318;
+  --evidence: #5b3fd1;
+  --warning: #a15c00;
+  --hl-keyword: #cf222e;
+  --hl-string: #0a3069;
+  --hl-title: #8250df;
+  --hl-number: #0550ae;
+  --hl-comment: #6e7781;
+  --hl-attr: #0550ae;
+  --hl-built: #953800;
+  --hl-tag: #116329;
+}
+.dark {
+  --shell: var(--shell-dark, #061630);
+  --shell-top: var(--shell);
+  --shell-bottom: var(--shell);
+  --shell-fg: #a9bad6;
+  --shell-muted: #7f93b5;
+  --shell-primary: #1a73d1;
+  --sheet: #081b3a;
+  --accent: var(--accent-dark, #5aa7f5);
+  --fg: #d3def0;
+  --fg-strong: #e8eef8;
+  --muted: #9db0cf;
+  --border: #223e6b;
+  --surface: #0b2043;
+  --surface-2: #17325c;
+  --code-bg: #04101f;
+  --grid-line: rgba(255, 255, 255, .03);
+  --success: #5fd9a0;
+  --danger: #ff8a80;
+  --evidence: #b5a3ff;
+  --warning: #f5b84a;
+  --hl-keyword: #ff7b72;
+  --hl-string: #a5d6ff;
+  --hl-title: #d2a8ff;
+  --hl-number: #79c0ff;
+  --hl-comment: #8b949e;
+  --hl-attr: #79c0ff;
+  --hl-built: #ffa657;
+  --hl-tag: #7ee787;
+}
+
+/* ---------- Sizing ----------
+   Two sizes:
+   - the root is 94% of the browser default (about 15px) times the Preferences text-size control; all
+     spacing is in rem, so type and spacing shrink or grow together and keep their proportions;
+   - --content is the reading text size from mada.json "fontSize", in rem against a 16px root, so it
+     also follows the 94% base (15 renders at about 14px); only type sizes derive from it. */
+html { font-size: calc(94% * var(--ui-scale, 1)); }
+:root { --content: var(--content-base, .9375rem); }
+
+/* ---------- Shell ----------
+   Frame: a diagonal navy gradient in light mode (lighter at the top right), flat navy in dark mode.
+   Fixed to the viewport, so the sidebar and the frame around the sheet read as one surface. */
+.shell-bg {
+  background-color: var(--shell);
+  background-image: linear-gradient(200deg, var(--shell-top) 0%, var(--shell) 55%, var(--shell-bottom) 100%);
+  background-attachment: fixed;
+}
+@media (min-width: 1024px) {
+  .sidebar { background: transparent; }
+}
+
+.sheet {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html, .sheet { scroll-behavior: auto; }
+}
+.sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .14) transparent;
+}
+
+/* Keyboard focus, everywhere. */
+:where(a, button, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.sidebar :where(a, button):focus-visible {
+  outline-color: var(--accent-shell);
+  outline-offset: -2px;
+}
+/* The search field sits in a dialog whose caret is the focus cue. */
+.search-field:focus-visible { outline: none; }
+
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 100% at 50% 0%, #000 10%, transparent 75%);
+          mask-image: radial-gradient(ellipse 80% 100% at 50% 0%, #000 10%, transparent 75%);
+}
+
+/* ---------- Rendered markdown ----------
+   Modelled on the knowledge site's typography (Fumadocs prose): one base size, set by config.fontSize,
+   and every margin and padding in em of it, so the whole article scales from that one number. */
+.doc {
+  color: var(--fg);
+  font-size: var(--content);
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+.doc > :first-child { margin-top: 0; }
+.doc > :last-child { margin-bottom: 0; }
+/* Reading measure: running text stays near 72 characters; tables, code and callouts use the full column. */
+.doc > p, .doc > ul, .doc > ol, .doc > blockquote, .doc > h2, .doc > h3, .doc > h4, .doc > details { max-width: 72ch; }
+.doc h2, .doc h3, .doc h4, .doc h5, .doc h6 {
+  color: var(--fg-strong);
+  font-weight: 600;
+  scroll-margin-top: 4.5rem;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+/* Heading em values are of the heading's own size: h2 1.5x body, 30px above at 16px; h3 1.25x; h4 1x. */
+.doc h2 {
+  font-size: 1.5em;
+  line-height: 1.333;
+  margin: 1.25em 0 1em;
+}
+.doc h3 {
+  font-size: 1.25em;
+  line-height: 1.6;
+  margin: 1.6em 0 .6em;
+}
+.doc h4 {
+  font-size: 1em;
+  line-height: 1.5;
+  margin: 1.5em 0 .5em;
+}
+.doc h1 {
+  color: var(--fg-strong);
+  font-size: 1.75em;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 .9em;
+}
+/* The block right after a heading or rule hangs from it: no extra gap. Doubled class so it outranks
+   .doc p, .doc .callout and .doc .table-wrap below. */
+.doc.doc :is(h2, h3, h4, hr) + * { margin-top: 0; }
+.doc p { margin: 1.25em 0; }
+.doc a {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  text-underline-offset: 3.5px;
+}
+.doc a:hover { text-decoration-color: var(--accent); }
+.doc strong {
+  color: var(--fg-strong);
+  font-weight: 600;
+}
+.doc ul, .doc ol { margin: 1.25em 0; }
+.doc ul {
+  list-style: disc;
+  padding-left: 1em;
+}
+.doc ol {
+  list-style: decimal;
+  padding-left: 1.625em;
+}
+.doc li { margin: 0; }
+.doc ol > li { padding-left: .375em; }
+.doc li > ul, .doc li > ol { margin: 0; }
+.doc li > p { margin: .75em 0; }
+.doc li::marker { color: var(--muted); }
+.doc hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.5em 0;
+}
+.doc img {
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin: 2em 0;
+}
+.doc blockquote {
+  border-left: .25rem solid var(--border);
+  padding-left: 1em;
+  color: var(--muted);
+  margin: 1.6em 0;
+}
+.doc kbd {
+  font: 500 .875em ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: .1875em .375em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface);
+}
+.doc details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: .75em 1em;
+  margin: 1.25em 0;
+  background: var(--surface);
+}
+.doc details[open] { max-width: none; }
+.doc summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--fg-strong);
+}
+/* Inline code: 13px at a 16px base, 3px padding, hairline border. */
+.doc code {
+  font: .8125em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: .1875em;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--fg-strong);
+}
+.doc pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: .875em 1em;
+  overflow-x: auto;
+  margin: 1em 0;
+  font-size: .8125em;
+  line-height: 1.7;
+}
+.doc pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  color: var(--fg);
+}
+
+/* Tables: 14px at a 16px base, 10px cells, column and row lines, muted header. */
+.doc .table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 2em 0;
+}
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875em;
+  line-height: 1.714;
+}
+.doc th, .doc td {
+  padding: .714em;
+  text-align: left;
+  vertical-align: top;
+}
+.doc th + th, .doc td + td { border-left: 1px solid var(--border); }
+.doc th {
+  font-weight: 600;
+  color: var(--fg-strong);
+  background: var(--surface-2);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+.doc tr + tr td { border-top: 1px solid var(--border); }
+.doc tbody tr:hover td { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+/* "#" link after each heading: shown on hover or focus, always faintly on touch screens. */
+.doc .heading-anchor {
+  display: inline-block;
+  margin-left: .5rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.doc h2:hover .heading-anchor, .doc h3:hover .heading-anchor, .doc h4:hover .heading-anchor,
+.doc .heading-anchor:focus-visible { opacity: 1; }
+@media (hover: none) { .doc .heading-anchor { opacity: .5; } }
+
+/* Callouts: GitHub-style "> [!NOTE]" blockquotes, rebuilt by postProcess in app.js. --c is the type colour. */
+.doc .callout {
+  --c: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--c) 28%, var(--border));
+  background: color-mix(in srgb, var(--c) 6%, var(--sheet));
+  border-radius: 12px;
+  padding: .75em 1em;
+  margin: 1.25em 0;
+  font-size: .875em;
+}
+.doc .callout-title {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  font-weight: 600;
+  color: var(--c);
+}
+.doc .callout-body > :first-child { margin-top: .25em; }
+.doc .callout-body > :last-child { margin-bottom: 0; }
+.doc .callout-note { --c: var(--accent); }
+.doc .callout-tip { --c: var(--success); }
+.doc .callout-important { --c: var(--evidence); }
+.doc .callout-warning { --c: var(--warning); }
+.doc .callout-caution { --c: var(--danger); }
+
+/* ---------- Code highlight ----------
+   highlight.js classes; the colours are the --hl-* tokens above. */
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: var(--hl-keyword); }
+.hljs-string, .hljs-regexp, .hljs-meta .hljs-string { color: var(--hl-string); }
+.hljs-title, .hljs-title.function_, .hljs-section { color: var(--hl-title); }
+.hljs-number, .hljs-symbol, .hljs-variable, .hljs-template-variable { color: var(--hl-number); }
+.hljs-comment, .hljs-quote {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-selector-class, .hljs-selector-id { color: var(--hl-attr); }
+.hljs-built_in, .hljs-params, .hljs-meta { color: var(--hl-built); }
+.hljs-name, .hljs-tag, .hljs-bullet { color: var(--hl-tag); }
+.hljs-addition { color: var(--hl-tag); }
+.hljs-deletion { color: var(--hl-keyword); }
+
+/* ---------- Page ----------
+   Page header follows the reading size: title 1.75x, lede 1.125x (28px and 18px at a 16px base). */
+.page-title {
+  font-size: calc(var(--content) * 1.75);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.page-lede {
+  font-size: calc(var(--content) * 1.125);
+  line-height: 1.556;
+}
+/* Pager: one column when a title would wrap; an empty slot only holds the next card to the right. */
+.pager.is-stacked { grid-template-columns: minmax(0, 1fr); }
+.pager.is-stacked > div:not(:has(a)) { display: none; }
+@media (max-width: 639px) { .pager > div:not(:has(a)) { display: none; } }
+/* Main column (800px at 100%): wider than the 72ch text measure, so tables and code get room. */
+.reading-col { max-width: 50rem; }
+
+/* Matched words in search results. */
+mark.hit {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* ---------- Motion ----------
+   Transform and opacity only, so motion runs on the compositor, with one deliberate exception: the
+   desktop sidebar collapse (see below). Exits mirror their entrances. Frequent or keyboard-driven UI (search, Ctrl K) does not animate.
+   Durations: popover 200ms in / 150ms out, drawer and sidebar 300ms, page fade 160ms, toast 400ms. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entrances and exits */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* drawers and the sidebar: fast start, long settle */
+}
+
+/* Mobile drawer: slides in from the edge it lives on; the backdrop fades with it. */
+@media (max-width: 1023px) {
+  /* Tailwind v4 translate-* utilities set the `translate` property, not `transform`. */
+  .sidebar { transition: translate 300ms var(--ease-drawer); }
+}
+.backdrop-enter,
+.backdrop-leave { transition: opacity 300ms var(--ease-drawer); }
+
+/* Desktop sidebar collapse: the sidebar slides out by its own width (less the 0.75rem that becomes the
+   sheet's left gutter) and the sheet widens with it. This one animates layout (margin-left) on
+   purpose: the sheet really changes width, and a transform can only move it, never resize it, which
+   leaves a gap and makes the content jump. It runs rarely and for 300ms. Visibility switches only
+   after the slide-out, which takes the hidden sidebar out of the tab order. */
+@media (min-width: 1024px) {
+  .sidebar {
+    left: auto; /* left-0 is for the mobile drawer; on the sticky sidebar it would pin it in place */
+    transition:
+      margin-left 300ms var(--ease-drawer),
+      opacity 300ms var(--ease-drawer),
+      visibility 0s;
+  }
+  .sidebar.is-collapsed {
+    margin-left: calc(0.75rem - 18rem);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      margin-left 300ms var(--ease-drawer),
+      opacity 300ms var(--ease-drawer),
+      visibility 0s 300ms;
+  }
+}
+
+/* Preferences panel: grows out of its trigger, which sits right below it. */
+.pop-enter { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.pop-leave { transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.pop-from {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.pop-origin { transform-origin: bottom center; }
+
+/* Toast: rises from the bottom edge and leaves the same way. */
+.toast-enter,
+.toast-leave { transition: opacity 400ms ease, transform 400ms ease; }
+.toast-from {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+/* Table of contents: the accent bar follows the sections in view. A 1px bar scaled to the section
+   height, so moving it never triggers layout. */
+.toc-thumb {
+  transform-origin: top;
+  transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+
+/* A new page fades in so content does not teleport; opacity only, too quick to slow reading. */
+.page-enter { animation: fade-in 160ms var(--ease-out); }
+/* The loading skeleton waits 150ms before fading in, so pages that load fast never flash it. */
+.skeleton-delay { animation: fade-in 200ms var(--ease-out) 150ms both; }
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+/* Reduced motion: keep the fades that explain a change, drop movement and scaling. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar.is-collapsed { transition-property: opacity, visibility; }
+  .pop-from,
+  .toast-from { transform: none; }
+  .toc-thumb { transition-property: opacity; }
+  .animate-pulse { animation: none; }
+}

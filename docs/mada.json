@@ -1,0 +1,22 @@
+{
+  "name": "Lentera",
+  "logo": "",
+  "showName": true,
+  "favicon": "",
+  "indexing": false,
+  "fontSize": 15,
+  "color": {
+    "light": "#005eb8",
+    "dark": "#5aa7f5"
+  },
+  "shell": {
+    "light": "#06244a",
+    "dark": "#061630"
+  },
+  "i18n": {
+    "enabled": true,
+    "defaultLanguage": "id",
+    "languages": ["id", "en"]
+  },
+  "labels": {}
+}

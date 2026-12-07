@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 140" role="img" aria-labelledby="t">
+  <title id="t">Takar, giling, padatkan, ekstraksi (Dose, grind, tamp, extract)</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#8cbeff"/>
+    </marker>
+  </defs>
+  <rect width="680" height="140" rx="12" fill="#081b3a"/>
+  <g font-family="Inter, system-ui, sans-serif" text-anchor="middle">
+    <g>
+      <rect x="20" y="38" width="130" height="64" rx="10" fill="#0e2549" stroke="#5aa7f5"/>
+      <text x="85" y="66" font-size="14" font-weight="600" fill="#e8eef8">Takar 18 g</text>
+      <text x="85" y="86" font-size="11" fill="#9db0cf">Dose</text>
+    </g>
+    <g>
+      <rect x="190" y="38" width="130" height="64" rx="10" fill="#0e2549" stroke="#5aa7f5"/>
+      <text x="255" y="66" font-size="14" font-weight="600" fill="#e8eef8">Giling</text>
+      <text x="255" y="86" font-size="11" fill="#9db0cf">Grind</text>
+    </g>
+    <g>
+      <rect x="360" y="38" width="130" height="64" rx="10" fill="#0e2549" stroke="#5aa7f5"/>
+      <text x="425" y="66" font-size="14" font-weight="600" fill="#e8eef8">Padatkan</text>
+      <text x="425" y="86" font-size="11" fill="#9db0cf">Tamp</text>
+    </g>
+    <g>
+      <rect x="530" y="38" width="130" height="64" rx="10" fill="#0e2549" stroke="#5aa7f5"/>
+      <text x="595" y="66" font-size="14" font-weight="600" fill="#e8eef8">Ekstraksi 25-30 s</text>
+      <text x="595" y="86" font-size="11" fill="#9db0cf">Extract</text>
+    </g>
+  </g>
+  <g stroke="#8cbeff" stroke-width="1.5" marker-end="url(#a)">
+    <line x1="152" y1="70" x2="186" y2="70"/>
+    <line x1="322" y1="70" x2="356" y2="70"/>
+    <line x1="492" y1="70" x2="526" y2="70"/>
+  </g>
+</svg>

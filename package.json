@@ -1,0 +1,21 @@
+{
+  "name": "mada",
+  "version": "0.1.0",
+  "description": "Serve a folder of Markdown as a documentation site, or build it into a static one.",
+  "keywords": ["markdown", "docs", "documentation", "static-site", "cli"],
+  "bin": {
+    "mada": "bin/mada.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "serve"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node bin/mada.js docs",
+    "build": "node bin/mada.js build docs --out dist"
+  }
+}
