@@ -9,7 +9,8 @@
   "files": [
     "bin",
     "lib",
-    "serve"
+    "serve",
+    "SCHEMA.md"
   ],
   "engines": {
     "node": ">=18"

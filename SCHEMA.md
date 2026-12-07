@@ -1,0 +1,390 @@
+# How to Set Up a mada Site
+
+This guide explains how [mada](README.md) reads a folder: which files become pages, how folders become sections, and what you can put in the `mada.json` settings file. Each part is explained in plain words, with a small example.
+
+**The key idea:** the folder *is* the site. You don't list pages anywhere. mada looks at your files and builds the sidebar from them, so adding a page means adding a file.
+
+---
+
+## The Big Picture
+
+A mada site is made of a few kinds of things:
+
+| Thing | What it is | Where it lives |
+| --- | --- | --- |
+| **Page** | One Markdown file, shown as one page in the sidebar. | `name.md` |
+| **Translation** | The same page in another language, sitting next to the original. | `name.en.md` |
+| **Section** | A folder that contains pages. It becomes a collapsible group in the sidebar. | any folder |
+| **Front matter** | A few settings at the top of a page: its title, icon and position. | top of a `.md` file |
+| **Folder settings** | A section's title, icon and position. | `_folder.json` in the folder |
+| **Site settings** | The site name, colours, languages and more. | `mada.json` in the root folder |
+
+Here is a complete, working site:
+
+```text
+handbook/
+├── mada.json
+├── index.md
+└── guides/
+    ├── _folder.json
+    ├── install.md
+    └── first-steps.md
+```
+
+`mada.json`:
+
+```json
+{ "name": "Handbook" }
+```
+
+`guides/_folder.json`:
+
+```json
+{ "title": "Guides", "icon": "book-open" }
+```
+
+`guides/install.md`:
+
+```markdown
+---
+title: Installing the App
+icon: download
+order: 1
+---
+
+Follow these steps to install the app on your computer.
+
+## Download
+
+Get the installer from the downloads page.
+```
+
+Run `mada handbook` and you get a site called "Handbook" with a home page and a "Guides" section holding two pages, "Installing the App" first.
+
+---
+
+## Five Rules to Remember
+
+1. **A page is a `.md` file.** Other files are ignored, except images and other media that pages show.
+2. **`index.md` comes first.** In the root folder it is the home page. In any other folder it is the first page of that section.
+3. **Translations sit next to the original.** `install.md` is the default language and `install.en.md` is English. See [Languages](#languages).
+4. **Names starting with `.` or `_` are skipped.** That is how `_folder.json` stays out of the sidebar. Use it for drafts too: a `_drafts/` folder is never shown. `node_modules` is skipped as well.
+5. **Everything is optional.** A folder of plain `.md` files with no settings at all is a valid site.
+
+---
+
+## Pages
+
+A page is any `.md` file. Its sidebar title is taken from the first of these that exists:
+
+1. `nav_title` in the front matter;
+2. `title` in the front matter;
+3. the first `# Heading` in the file;
+4. the file name, tidied up: `02-first-steps.md` becomes "First Steps".
+
+### Front matter
+
+Front matter is an optional block of `key: value` lines between two `---` lines, at the very top of the file:
+
+```markdown
+---
+title: Installing the App
+nav_title: Install
+description: How to install the app on Windows, macOS and Linux.
+icon: download
+order: 1
+---
+```
+
+| Key | What it does |
+| --- | --- |
+| `title` | The page title, shown large at the top of the page and in the browser tab. |
+| `nav_title` | A shorter title for the sidebar only. Useful when the full title is long. |
+| `description` | A subtitle shown under the title. |
+| `icon` | An icon in the sidebar. See [Icons](#icons). |
+| `order` | A number that sets the position in the sidebar. See [Ordering](#ordering). |
+
+Values can be written with or without quotes. Only single `key: value` lines are read: lists and nested values are not supported.
+
+**Without front matter**, a page can still have a title and subtitle: a `# Heading` on the first line becomes the title, and the paragraph right after it becomes the subtitle.
+
+```markdown
+# Installing the App
+
+How to install the app on Windows, macOS and Linux.
+
+## Download
+```
+
+---
+
+## Sections (Folders)
+
+Every folder that contains at least one page becomes a section in the sidebar. Folders can be nested as deep as you like. Empty folders, and folders with only images, are not shown.
+
+A section's title is the folder name, tidied up: `01-getting-started` becomes "Getting Started". To set a title, icon or position, add a `_folder.json` file inside the folder:
+
+```json
+{
+  "title": { "id": "Memulai", "en": "Getting Started" },
+  "icon": "rocket",
+  "order": 1
+}
+```
+
+| Key | What it does |
+| --- | --- |
+| `title` | The section title. A plain string, or one title per language as shown above. |
+| `icon` | An icon next to the title. See [Icons](#icons). |
+| `order` | A number that sets the section's position among its neighbours. |
+
+**Instead of `_folder.json`**, you can put the same settings in the front matter of the folder's `index.md`, with a `folder_` prefix. This keeps a section in a single file:
+
+```markdown
+---
+title: Menu Overview
+folder_title: Menu
+folder_icon: coffee
+folder_order: 2
+---
+```
+
+If both exist, `_folder.json` wins.
+
+---
+
+## Ordering
+
+Inside every folder, pages and sections are sorted like this:
+
+1. `index.md` always comes first.
+2. Then everything with an `order` number, from low to high.
+3. Then everything without one, alphabetically. Numbers in names sort naturally, so `2-setup` comes before `10-advanced`.
+
+A leading number in a name, like `01-`, is removed from the displayed title, so you can also order by renaming files.
+
+---
+
+## Languages
+
+A site can have one language or several. By default it has one: English.
+
+To add languages, list them in `mada.json`:
+
+```json
+{
+  "i18n": {
+    "defaultLanguage": "id",
+    "languages": ["id", "en"]
+  }
+}
+```
+
+Then write each page in the default language as `name.md`, and its translations as `name.<language>.md`:
+
+```text
+install.md        Indonesian (the default language)
+install.en.md     English
+```
+
+| Key in `i18n` | Default | What it does |
+| --- | --- | --- |
+| `defaultLanguage` | `"en"` | The language of files without a suffix. It is also shown first. |
+| `languages` | the default language only | Every language the site offers, as short codes such as `"en"`, `"id"` or `"de"`. |
+| `enabled` | `true` | `false` turns translations off: only default-language files are shown, and the language switch disappears. |
+
+**How readers see it:**
+
+- The language switch is in **Preferences**, at the bottom of the sidebar. The first visit uses the browser's language when the site offers it, otherwise the default language.
+- A page without a translation is shown in the default language, with a notice saying so.
+- Section titles can be translated with a per-language `title` in `_folder.json`, as shown in [Sections](#sections-folders).
+
+The interface text (buttons, menus and messages) is built in for Indonesian (`id`) and English (`en`). Other languages get the English interface unless you translate it with [`labels`](#labels).
+
+---
+
+## The Settings File (`mada.json`)
+
+`mada.json` sits in the root of the served folder. It is a JSON object, and every key in it is optional. Here is one that uses every key:
+
+```json
+{
+  "name": "Team Handbook",
+  "logo": { "light": "img/logo.svg", "dark": "img/logo-white.svg" },
+  "showName": true,
+  "favicon": "img/favicon.png",
+  "color": { "light": "#005eb8", "dark": "#5aa7f5" },
+  "shell": { "light": "#06244a", "dark": "#061630" },
+  "fontSize": 15,
+  "indexing": false,
+  "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
+  "labels": { "en": { "search": "Find" } }
+}
+```
+
+| Key | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `name` | text | the folder name | The site name, shown in the sidebar and the browser tab. Its first letter is used as the logo when there is no `logo`. |
+| `logo` | path, or `light` and `dark` paths | none | An image shown in place of the letter tile. |
+| `showName` | `true` or `false` | `true` without a logo, `false` with one | Whether the name is shown next to the logo. Set it to `false` when the logo already contains the name. |
+| `favicon` | path | none | The small icon in the browser tab. |
+| `color` | colour, or `light` and `dark` colours | blue | The accent colour of links, highlights and the active page. |
+| `shell` | colour, or `light` and `dark` colours | navy | The colour of the frame around the page and behind the sidebar. |
+| `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
+| `indexing` | `true` or `false` | `true` | `false` asks search engines to leave the site out. See [Search Engines](README.md#search-engines). |
+| `i18n` | object | English only | The site's languages. See [Languages](#languages). |
+| `labels` | object | built in | Your own interface text. See [Labels](#labels). |
+
+### Paths
+
+`logo` and `favicon` paths are relative to the served folder, so `"img/logo.svg"` means `my-docs/img/logo.svg`. Full web addresses (`https://…`) also work.
+
+### Colours
+
+A colour can be one value for both themes, or a pair:
+
+```json
+"color": "#0f766e"
+```
+
+```json
+"color": { "light": "#0f766e", "dark": "#2dd4bf" }
+```
+
+Use any CSS colour, such as `#0f766e` or `rgb(15 118 110)`. For the dark theme, pick a lighter shade so links stay readable on the dark background. `shell` should stay dark in both themes, because the sidebar text on it is light.
+
+### Labels
+
+`labels` replaces interface text, per language. Write the language code, then the texts to replace:
+
+```json
+"labels": {
+  "en": { "search": "Find", "onThisPage": "Contents" },
+  "id": { "search": "Telusuri" }
+}
+```
+
+Anything you leave out keeps its built-in text. The most useful keys:
+
+| Key | Built-in English text |
+| --- | --- |
+| `search` | Search |
+| `searchPlaceholder` | Search documentation… |
+| `onThisPage` | On this page |
+| `copyMarkdown` | Copy Markdown |
+| `prev`, `next` | Previous Page, Next Page |
+| `notFound` | Page not found |
+| `backHome` | Back to home |
+| `preferences` | Preferences |
+| `readingTime` | {n} min read (`{n}` is replaced by the number) |
+| `notTranslated` | This page is not available in {lang} yet. Showing the {fallback} version. |
+
+The full list is the `LABELS` object near the top of [serve/assets/app.js](serve/assets/app.js).
+
+---
+
+## Icons
+
+Icons come from [Lucide](https://lucide.dev/icons). Use the icon's name as shown on that site, in lowercase with dashes: `rocket`, `book-open`, `list-checks`, `circle-help`.
+
+An unknown name shows no icon. Nothing breaks, so check the spelling if an icon is missing.
+
+---
+
+## Writing Pages
+
+Pages use standard Markdown, with a few extras.
+
+### Links between pages
+
+Link to other pages by their file, with a relative path. mada turns these into links that work in the site:
+
+```markdown
+See [Installing the App](install.md) or the [FAQ](../help/faq.md).
+```
+
+To link to a heading, add `#` and the heading's anchor. Anchors are the heading text in lowercase, with spaces and punctuation turned into dashes: `## First Steps` becomes `#first-steps`.
+
+```markdown
+Read [the download step](install.md#download).
+```
+
+Always link to the default-language file (`install.md`, not `install.en.md`). Readers stay in their own language automatically.
+
+### Images
+
+Write image paths relative to the page, like links:
+
+```markdown
+![Setup screen](img/setup.png)
+```
+
+Supported formats are PNG, JPEG, GIF, WebP, AVIF, SVG and ICO. PDF, MP4, WebM and MP3 files can be linked to as well.
+
+### Callouts
+
+Callouts are highlighted boxes, written like GitHub's:
+
+```markdown
+> [!NOTE]
+> Useful information that readers should know.
+```
+
+| Type | Use it for |
+| --- | --- |
+| `[!NOTE]` | Background information. |
+| `[!TIP]` | A better or faster way to do something. |
+| `[!IMPORTANT]` | Something readers must not miss. |
+| `[!WARNING]` | Something that can cause problems. |
+| `[!CAUTION]` | Something dangerous or hard to undo. |
+
+### Code
+
+Fenced code blocks are highlighted when you name the language:
+
+````markdown
+```json
+{ "name": "Handbook" }
+```
+````
+
+Common languages such as `bash`, `json`, `yaml`, `js`, `ts`, `python`, `sql`, `html` and `css` are supported.
+
+### Other extras
+
+| Extra | How to write it |
+| --- | --- |
+| Tables | Standard Markdown tables. Wide tables scroll sideways on small screens. |
+| Collapsible blocks | `<details><summary>Question</summary>Answer</details>`, with blank lines around the answer if it contains Markdown. |
+| Keyboard keys | `<kbd>Ctrl</kbd> + <kbd>K</kbd>` |
+| Lists in tables | `<ul><li>One</li><li>Two</li></ul>` inside a cell. |
+
+HTML is allowed, but it is cleaned before display: scripts, `<style>` blocks and form fields are removed.
+
+---
+
+## When Something Is Wrong
+
+mada reports problems in the terminal or on the page:
+
+| Message | What it means | How to fix it |
+| --- | --- | --- |
+| `mada: folder not found` | The folder given to mada doesn't exist. | Check the path. |
+| `mada.json is not valid JSON` | A syntax error in the settings. The message gives the line and column. | Look for a trailing comma or single quotes. |
+| `mada.json must contain a JSON object` | The file holds something else, such as a list. | Wrap the settings in `{ }`. |
+| `Skipping invalid …/_folder.json` | A folder's settings file is broken. The section still shows, with default settings. | Fix the JSON in that file. |
+| "Could not load the configuration" (on the page) | The page couldn't read the site settings. The reason is shown below. | Fix `mada.json`, then reload. |
+| "This page is not available in … yet" (on the page) | The page has no translation for the reader's language. | Add `name.<language>.md`, or leave it: the default language is shown. |
+| "Page not found" (on the page) | The address doesn't match any page. Similar pages are suggested. | Check the link. Pages that were renamed get a new address. |
+
+---
+
+## Tips for Good Docs
+
+- **Start every page with one sentence** saying what it covers. It becomes the subtitle and helps search.
+- **Use `##` for main sections and `###` below them.** These two levels appear in the "On this page" list.
+- **Keep sections small.** About seven pages per section is easy to scan. Use sub-folders for more.
+- **Give every page and section an icon**, or none at all. A sidebar where only some items have icons looks uneven.
+- **Use `nav_title` for long titles.** Keep the full title for the page and a short one for the sidebar.
+
+A full example that uses every feature is in [docs/](docs/). Run `npm start` in this repository to see it.

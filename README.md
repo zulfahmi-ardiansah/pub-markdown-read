@@ -1,0 +1,339 @@
+# mada — Markdown Folders as Documentation Sites
+
+![Version](https://img.shields.io/badge/version-0.1.0-blue?style=flat-square) ![Language](https://img.shields.io/badge/language-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Node](https://img.shields.io/badge/node-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![Dependencies](https://img.shields.io/badge/dependencies-0-success?style=flat-square)
+
+**mada turns a folder of Markdown files into a documentation site.** Point it at a folder and you get a site with a sidebar, search, a table of contents, light and dark themes and support for two or more languages. Your files stay plain Markdown: each folder becomes a sidebar section and each file becomes a page.
+
+Most documentation tools ask for a project setup, a build step, a theme and a config file before the first page appears. mada skips all of that. It is **a small Node.js command with zero dependencies**, and it works in two ways:
+
+- **Serve**, with `mada .`, to publish a folder straight away. Edit a page, refresh the browser, and the change is there.
+- **Build**, with `mada build`, to write a static site that any web host can serve.
+
+See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages, folders and `mada.json` work.
+
+![The example handbook served by mada](media/preview.png)
+
+---
+
+## Built for Documentation
+
+- **Navigation:** the sidebar mirrors your folders, with icons, collapsible sections, breadcrumbs and previous/next links at the end of every page.
+- **Search:** press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the full text of every page. Matching words are highlighted in the results.
+- **Reading:** a table of contents that follows your scroll position, a link on every heading, an estimated reading time and a button that copies the page as Markdown.
+- **Markdown:** tables, GitHub-style callouts (`> [!NOTE]`), highlighted code, images, collapsible `<details>` blocks and links between pages.
+- **Languages:** put a translation next to the original (`setup.md` and `setup.en.md`) and readers get a language switch. Pages without a translation fall back to the default language, with a notice.
+- **Preferences:** readers choose a light, dark or system theme and a text size, and can collapse the sidebar. The choices are remembered.
+- **Mobile:** the sidebar becomes a drawer, and every control has a touch-sized target.
+- **Privacy:** one setting keeps the site out of search engines. See [Search Engines](#search-engines).
+
+### What mada serves
+
+mada is meant to be pointed at a folder and left running, so it is strict about what it hands out:
+
+- Only Markdown files and media (images, PDF, audio and video) from the folder are served.
+- Hidden files such as `.env`, the `mada.json` settings file, `node_modules` and anything outside the folder are never served, however the URL is written.
+- By default it listens on this computer only. Other devices can reach it only after you add `--host 0.0.0.0`.
+- Page content is cleaned before it is shown. Scripts, style blocks and form fields in Markdown are removed.
+
+---
+
+## How It Works
+
+| # | Step | What happens |
+| --- | --- | --- |
+| 1 | Read settings | `mada.json` in the folder is read on every request, so changes apply on the next reload. Every setting is optional. |
+| 2 | Scan | The folder is walked. Files are grouped by page (`x.md` with `x.en.md`), their front matter is read, and the sidebar tree is sorted. |
+| 3 | Serve | The viewer in [serve/](serve/) is sent as is. Its settings (`config.json`) and sidebar (`docs.json`) are generated from steps 1 and 2. Pages and images come straight from the folder. |
+| 4 | Render | In the browser, the viewer turns the Markdown into HTML, cleans it, rewrites links between pages and builds the table of contents and the search index. |
+| 5 | Build (optional) | `mada build` writes the same files into a folder, ready for static hosting. |
+
+---
+
+## Requirements
+
+### Node.js
+
+**Node.js 18 or later** is required. Version 24 is the one that was tested. Download it from [nodejs.org](https://nodejs.org). Nothing else needs installing: mada has no npm dependencies.
+
+### Browser
+
+Readers need a modern browser with internet access. The viewer loads its libraries (Alpine.js, markdown-it, DOMPurify, MiniSearch, Lucide icons, highlight.js and Tailwind) from the jsDelivr CDN, and the Inter font from Google Fonts. Each script is pinned to an exact version and checked with a hash.
+
+---
+
+## Installation
+
+1. **Get the code.** Clone or download this repository. There is nothing to install.
+2. **Check that it works.** From the repository root, run:
+   ```bash
+   npm start
+   ```
+   This serves the example handbook in [docs/](docs/). Open http://localhost:3000 in your browser.
+
+### Install the `mada` command
+
+To use `mada` in any folder, install it globally. The quickest way is straight from the public GitHub repository:
+
+```bash
+npm install -g github:zulfahmi-ardiansah/pub-markdown-read
+```
+
+npm downloads the repository and installs the command under the name `mada`. Check it with `mada --version`.
+
+| To install… | Run this |
+| --- | --- |
+| The latest version (`master` branch) | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read` |
+| A released version | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read#v0.1.0` |
+| A fixed commit | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read#<commit-sha>` |
+| With the full git URL | `npm install -g git+https://github.com/zulfahmi-ardiansah/pub-markdown-read.git` |
+| With pnpm | `pnpm add -g github:zulfahmi-ardiansah/pub-markdown-read` |
+
+> **Note:** npm doesn't update a GitHub install by itself. To get the newest version later, run the install command again.
+
+### Install it in a project
+
+To keep the docs tool with a project, so teammates get the same version, install it as a development dependency:
+
+```bash
+npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read
+```
+
+Then run it with `npx mada docs`, or add scripts to your `package.json`:
+
+```json
+{
+  "scripts": {
+    "docs": "mada docs",
+    "docs:build": "mada build docs --out dist"
+  }
+}
+```
+
+### Offline methods
+
+| Method | Best for | Run this |
+| --- | --- | --- |
+| **Link the folder** | Working on mada itself | `npm link` (inside the mada folder) |
+| **From a local folder** | A machine without access to GitHub | `npm install -g /path/to/pub-markdown-read` |
+| **From a packed file** | Sharing a fixed version with no network access | `npm install -g /path/to/mada-0.1.0.tgz` |
+
+**To make the packed file**, run `npm pack` from the repository root. It creates `mada-0.1.0.tgz`, about 50 kB, holding the command, the viewer, README.md and SCHEMA.md.
+
+> **Note:** with `npm link`, every change you make to the mada folder applies at once. A packed file gives a fixed copy; install a new file to update it.
+
+---
+
+## Usage
+
+### Serve a folder
+
+Make a folder with one page and serve it:
+
+```bash
+mkdir my-docs
+echo "# Hello" > my-docs/index.md
+mada my-docs
+```
+
+mada prints where the site is:
+
+```text
+  mada is serving /home/you/my-docs
+
+  Local:   http://localhost:3000/
+
+  1 page, 0 folders, languages en
+  Press Ctrl+C to stop.
+```
+
+Open the address in a browser. Add more `.md` files and folders, refresh, and they appear in the sidebar. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop.
+
+### Arguments
+
+| Argument | Required | Default | Description |
+| --- | --- | --- | --- |
+| `[folder]` | no | `.` | The folder to serve or build. |
+| `-p`, `--port <n>` | no | `3000` | The port to listen on. |
+| `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
+| `-o`, `--open` | no | off | Open the site in the default browser. |
+| `--out <dir>` | no | `dist` | The output folder for `mada build`. |
+| `-h`, `--help` | no | none | Show usage information. |
+| `-v`, `--version` | no | none | Show the version. |
+
+The command exits with `0` on success and `1` on any problem, such as a missing folder, an invalid port or a port that is already in use. The reason is printed.
+
+### Examples
+
+```bash
+mada .                          # serve the current folder on port 3000
+mada docs --port 80             # serve ./docs on port 80
+mada . --host 0.0.0.0 --open    # share it on the local network and open the browser
+mada build docs --out site      # write ./docs as a static site to ./site
+```
+
+### Build a static site
+
+```bash
+mada build docs --out dist
+```
+
+Upload the `dist` folder to any static host, such as GitHub Pages, Netlify, Cloudflare Pages or an nginx server. The site must be served over `http` or `https`; opening `index.html` by double-clicking it doesn't work, because browsers block loading local files.
+
+### Your first real site
+
+A typical folder looks like this:
+
+```text
+my-docs/
+├── mada.json                 settings (optional)
+├── index.md                  home page
+├── index.en.md               its English version
+└── guides/
+    ├── _folder.json          section title and icon (optional)
+    ├── install.md
+    └── install.en.md
+```
+
+And a small `mada.json`:
+
+```json
+{
+  "name": "Team Handbook",
+  "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] }
+}
+```
+
+Everything about pages, folders, translations and settings is in [SCHEMA.md](SCHEMA.md).
+
+---
+
+## Settings Reference
+
+All settings live in `mada.json` in the served folder, and all of them are optional.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `name` | the folder name | Site name in the sidebar and the browser tab. |
+| `logo` | none | Image shown instead of the letter tile. Can differ for light and dark themes. |
+| `showName` | `true` without a logo | Show the name next to the logo. |
+| `favicon` | none | Browser tab icon. |
+| `color` | blue | Accent colour for links and highlights, for light and dark themes. |
+| `shell` | navy | Colour of the frame around the page. |
+| `fontSize` | `15` | Reading text size, from 12 to 24. |
+| `indexing` | `true` | `false` asks search engines not to index the site. |
+| `i18n` | English only | Languages and the default language. |
+| `labels` | built in | Replace any interface text, per language. |
+
+Each setting is explained with examples in [SCHEMA.md](SCHEMA.md#the-settings-file-madajson).
+
+---
+
+## Output
+
+**`mada [folder]`** writes nothing. Settings, the sidebar and `robots.txt` are generated in memory for each request, and your folder is never modified.
+
+**`mada build`** writes a self-contained static site:
+
+```text
+dist/
+├── index.html        the viewer
+├── assets/           its CSS and JavaScript
+├── config.json       settings, generated from mada.json
+├── docs.json         the sidebar tree
+├── robots.txt        rules for search engines
+├── docs/             your pages and media (other files are not copied)
+└── .mada-build       marks the folder as mada's
+```
+
+mada only replaces an output folder that is empty or that it made itself (the `.mada-build` marker), so it never deletes an unrelated folder.
+
+---
+
+## Search Engines
+
+Set `"indexing": false` in `mada.json` to keep the site out of search results. mada then:
+
+- adds `<meta name="robots" content="noindex, nofollow">` to the page;
+- sends an `X-Robots-Tag: noindex, nofollow` header with every response;
+- serves a `robots.txt` that keeps crawlers away from the raw Markdown.
+
+The page itself stays reachable by crawlers on purpose: they must load it to see the noindex tag. This keeps a site out of search results, but it does not make it private. For private documents, put the site behind a login, a VPN or a reverse proxy with access control.
+
+---
+
+## Project Structure
+
+```text
+├── bin/
+│   └── mada.js           the command: arguments, HTTP server and static build
+├── lib/
+│   └── site.js           folder scan, mada.json settings and the rules for which files are served
+├── serve/
+│   ├── index.html        the viewer page
+│   └── assets/           its CSS (app.css) and JavaScript (app.js, boot.js)
+├── docs/                 example handbook for a fictional café, in Indonesian and English
+├── media/
+│   └── preview.png       the screenshot in this README
+├── SCHEMA.md             how to write pages, folders and mada.json
+└── package.json          version, the mada command and npm scripts
+```
+
+---
+
+## Limitations
+
+- **Readers need internet access.** The viewer loads its libraries and font from CDNs, so it doesn't work on a fully offline network.
+- **No automatic refresh.** After editing a page, refresh the browser to see the change.
+- **Plain HTTP only.** For HTTPS, put mada behind a reverse proxy such as Caddy or nginx, or use `mada build` with a static host.
+- **Simple front matter.** Only `key: value` lines are read. Lists and nested YAML are not supported.
+- **Two built-in interface languages.** The interface text exists in Indonesian and English. Pages can be in any language, but for others the buttons and menus stay in English unless you translate them with `labels`.
+- **Search starts on first use.** The search index is built in the browser the first time someone searches, by loading every page. On sites with hundreds of pages, the first search takes a moment.
+
+---
+
+## Troubleshooting
+
+### `mada: port 3000 is already in use`
+
+**Cause:** another program, or another mada, is using the port.
+
+**Solution:** choose another port with `--port 3001`, or stop the other program.
+
+### `mada: no permission to use port 80`
+
+**Cause:** ports below 1024 need administrator rights on most systems.
+
+**Solution:** run the terminal as administrator (`sudo` on Linux and macOS), or use a port such as `8080` behind a reverse proxy.
+
+### The page says "Could not load the configuration"
+
+**Cause:** `mada.json` is not valid JSON. The message below the title shows where, for example `Expected double-quoted property name … (line 1 column 21)`.
+
+**Solution:** fix the file at that position and reload. Common mistakes are a trailing comma and single quotes instead of double quotes.
+
+### A page is missing from the sidebar
+
+**Cause:** one of these:
+- the file doesn't end in `.md`;
+- its name, or the name of a folder above it, starts with `.` or `_`, or it is inside `node_modules`;
+- it has a language suffix (`page.de.md`) for a language that isn't listed in `i18n.languages`.
+
+**Solution:** rename the file, or add the language to `mada.json`, then refresh.
+
+### Other devices can't open the site
+
+**Cause:** mada listens on this computer only by default.
+
+**Solution:** start it with `--host 0.0.0.0` and use the `Network:` address it prints. If it still fails, allow the port in the computer's firewall.
+
+### A built site shows only an error about `file://`
+
+**Cause:** `index.html` was opened directly from the disk.
+
+**Solution:** serve the folder over HTTP: upload it to a host, or run any static server inside it, for example `npx serve dist`.
+
+### `mada: … is not empty and was not made by mada build`
+
+**Cause:** the `--out` folder already contains files that mada didn't create.
+
+**Solution:** choose another output folder, or empty that one yourself if you are sure.
