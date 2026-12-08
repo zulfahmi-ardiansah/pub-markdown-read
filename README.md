@@ -188,6 +188,37 @@ mada prints where the site is:
 
 Open the address in a browser. Add more `.md` files and folders, and the page shows a notice with a **Refresh** button; refresh, and they appear in the sidebar. The notice waits for you, so it never interrupts reading. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop.
 
+### Run in the background
+
+Add `-d` (or `--detach`) to start the site and get the prompt back, as with `docker run -d`. The site keeps running after you close the terminal:
+
+```bash
+mada docs -d          # start ./docs in the background
+mada ps               # list the sites running in the background
+mada stop docs        # stop the site of ./docs
+mada stop             # inside the folder: stop the site of the current folder
+mada stop --all       # stop every one
+```
+
+`mada docs -d` prints the same summary as a normal start, then the process number, where its output goes and how to stop it:
+
+```text
+  Running in the background as process 26224. Its output goes to:
+  /home/you/.mada/run/mxelo4r7-631680.log
+  Stop it with: mada stop docs   (mada ps lists every site in the background)
+```
+
+`mada ps` shows each one:
+
+```text
+  PROCESS   ADDRESS                  UP     FOLDER
+  26224     http://localhost:3000/   2h 5m  /home/you/docs
+```
+
+Ending the process yourself also works: `kill 26224` on macOS and Linux, or `taskkill /F /PID 26224` on Windows. If the site cannot start, for example because the port is taken, `mada -d` shows the reason and exits with `1`, like a normal start.
+
+mada keeps a small record of each background site, and its output, in `~/.mada/run`. A record is removed when its site stops. A background site does not start again after the computer restarts.
+
 ### Arguments
 
 | Argument | Required | Default | Description |
@@ -197,6 +228,8 @@ Open the address in a browser. Add more `.md` files and folders, and the page sh
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
 | `--allowed-host <name>` | no | none | Also answer requests made to this host name, such as `docs.example.com` behind a reverse proxy. Repeat it for more names. `localhost`, IP addresses and the computer's own name always work. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
+| `-d`, `--detach` | no | off | Run the site in the background and return to the prompt. See [Run in the background](#run-in-the-background). |
+| `--all` | no | off | With `mada stop`: stop every site running in the background. |
 | `--out <dir>` | no | `dist` | The output folder for `mada build`. |
 | `--password` | no | off | Ask for a password (typing is hidden), save its hash in `mada.json` and require it to open the site. Later runs stay protected. See [Password Protection](#password-protection). |
 | `--remove-password` | no | off | Remove the saved password from `mada.json`. |
@@ -217,6 +250,7 @@ The command exits with `0` on success and `1` on any problem, such as a missing 
 mada .                          # serve the current folder on port 3000
 mada docs --port 80             # serve ./docs on port 80
 mada . --host 0.0.0.0 --open    # share it on the local network and open the browser
+mada docs -d                    # serve ./docs in the background; mada stop docs ends it
 mada build docs --out site      # write ./docs as a static site to ./site
 mada . --sidebar-labels filename  # label the sidebar with file and folder names
 mada docs --name "Team Handbook"  # show the site as "Team Handbook"
@@ -289,7 +323,7 @@ Each setting is explained with examples in [SCHEMA.md](SCHEMA.md#the-settings-fi
 
 ## Output
 
-**`mada [folder]`** writes nothing. Settings, the sidebar and `robots.txt` are generated in memory for each request, and your folder is never modified.
+**`mada [folder]`** writes nothing. Settings, the sidebar and `robots.txt` are generated in memory for each request, and your folder is never modified. With `-d`, mada writes only a small record and the site's output in `~/.mada/run`, outside your folder.
 
 **`mada build`** writes a self-contained static site:
 
@@ -376,7 +410,8 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 │   ├── site.js           folder scan, mada.json settings and the rules for which files are served
 │   ├── live.js           watches the folder and tells open pages when it changes
 │   ├── cache.js          keeps settings, the sidebar and compressed files in memory until they change
-│   └── auth.js           password hashing, sign-in sessions and the sign-in page
+│   ├── auth.js           password hashing, sign-in sessions and the sign-in page
+│   └── background.js     keeps track of sites started with -d, for mada ps and mada stop
 ├── serve/
 │   ├── index.html        the viewer page
 │   └── assets/           its CSS (app.css), JavaScript (app.js, boot.js) and icon (favicon.svg)
@@ -421,6 +456,7 @@ The versions are pinned in [serve/index.html](serve/index.html), and Mermaid's a
 - **Readers need internet access.** The viewer loads its libraries and font from CDNs, so it doesn't work on a fully offline network.
 - **Refresh is offered, not automatic.** When the folder changes, open pages show a notice and you choose when to refresh. A static site from `mada build` has no server to ask, so it shows no notice.
 - **Live reload needs a folder watcher.** It works on Windows and macOS, and on Linux with Node.js 20 or newer. Where it is not available, mada says so at start and you refresh by hand.
+- **Background sites don't come back after a restart.** `mada -d` is for a running session. To keep a site up across restarts, run `mada` as a service (systemd, launchd, a Windows scheduled task or a process manager such as pm2).
 - **Plain HTTP only.** For HTTPS, put mada behind a reverse proxy such as Caddy or nginx, or use `mada build` with a static host.
 - **One shared password.** There are no user accounts: everyone signs in with the same password. Sessions live in memory, so restarting mada signs everyone out.
 - **Simple front matter.** Only `key: value` lines are read. Lists and nested YAML are not supported.

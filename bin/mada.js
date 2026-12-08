@@ -2,8 +2,9 @@
 /*
  * mada: serve a folder of Markdown as a documentation site, or build it into a static one.
  *
- *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open] [--publish] [--password]
+ *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open] [--publish] [--password] [--detach]
  *   mada build [folder] [--out dist] [--publish]
+ *   mada ps | mada stop [folder] [--all]
  *
  * The viewer (serve/) is served as is; config.json, docs.json and robots.txt are generated from the
  * folder, so new or renamed pages appear on reload. While serving, the folder is watched and open pages
@@ -12,6 +13,7 @@
  * the folder are reachable (see isPublicFile in lib/site.js); hidden files never are.
  * Search engines are asked to stay away unless --publish (or "indexing": true) says otherwise.
  * With a password in mada.json, every request needs a signed-in session (lib/auth.js).
+ * --detach starts the server as a separate process and returns; lib/background.js keeps track of it.
  * No dependencies: Node's own http, fs and path.
  */
 'use strict';
@@ -26,6 +28,7 @@ const site = require('../lib/site');
 const live = require('../lib/live');
 const auth = require('../lib/auth');
 const cache = require('../lib/cache');
+const background = require('../lib/background');
 const pkg = require('../package.json');
 
 const VIEWER_DIR = path.join(__dirname, '..', 'serve');
@@ -36,6 +39,9 @@ const HELP = `mada ${pkg.version}: serve a folder of Markdown as a documentation
 Usage
   mada [folder] [options]          serve the folder (default: the current folder)
   mada build [folder] [--out dir]  write a static site (default: ./dist)
+  mada ps                          list the sites running in the background
+  mada stop [folder]               stop the background site of the folder (default: the
+                                   current folder); --all stops every one
 
 Options
   -p, --port <n>    port to listen on (default: 3000)
@@ -45,7 +51,10 @@ Options
                     also answer requests made to this host name, such as docs.example.com
                     behind a reverse proxy (repeatable; localhost and IP addresses always work)
   -o, --open        open the site in the browser
+  -d, --detach      run in the background and return to the prompt; stop it with
+                    "mada stop [folder]" or by ending its process
       --out <dir>   output folder for "mada build"
+      --all         with "mada stop": stop every site running in the background
       --publish     let search engines index the site (default: ask them not to)
       --password    ask for a password (typing is hidden) and require it to open the site;
                     its hash is saved in mada.json, so later runs stay protected
@@ -73,6 +82,7 @@ offer a refresh when files in the folder change.
 Examples
   mada .                     serve the current folder on http://localhost:3000
   mada docs --port 80        serve ./docs on port 80
+  mada docs -d               serve ./docs in the background; "mada stop docs" ends it
   mada build docs --out site write ./docs as a static site to ./site
   mada build docs --publish  build a site that search engines may index
   mada docs --password       ask for a password, then serve ./docs behind it
@@ -100,7 +110,7 @@ function fail(message) {
 function parseArgs(argv) {
   const opts = {
     command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist',
-    password: false, removePassword: false, noPassword: false, allowedHosts: [],
+    password: false, removePassword: false, noPassword: false, allowedHosts: [], detach: false, all: false,
   };
   // Settings given on the command line; they take precedence over the folder's mada.json.
   opts.overrides = {};
@@ -128,6 +138,8 @@ function parseArgs(argv) {
       case '--host': opts.host = takeValue(); break;
       case '--allowed-host': opts.allowedHosts.push(takeValue().toLowerCase()); break;
       case '-o': case '--open': opts.open = flag(); break;
+      case '-d': case '--detach': opts.detach = flag(); break;
+      case '--all': opts.all = flag(); break;
       case '--out': opts.out = takeValue(); break;
       case '--publish': opts.overrides.indexing = flag(); break;
       case '--password':
@@ -161,7 +173,10 @@ function parseArgs(argv) {
         positional.push(arg);
     }
   }
-  if (positional[0] === 'build') opts.command = positional.shift();
+  if (['build', 'stop', 'ps'].includes(positional[0])) opts.command = positional.shift();
+  if (opts.detach && opts.command !== 'serve') fail(`--detach runs a served site in the background; it does not apply to "mada ${opts.command}".`);
+  if (opts.all && opts.command !== 'stop') fail('--all goes with "mada stop".');
+  if (opts.command === 'ps' && positional.length) fail('"mada ps" takes no folder.');
   if ([opts.password, opts.removePassword, opts.noPassword].filter(Boolean).length > 1) {
     fail('use only one of --password, --remove-password and --no-password.');
   }
@@ -443,10 +458,12 @@ function serve(opts) {
     if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);
     fail(err.message);
   });
+  // Started by --detach: the output goes to this log, and the starting mada waits for word that it listens.
+  const backgroundLog = process.env[background.LOG_ENV];
   server.listen(opts.port, opts.host, () => {
     const port = server.address().port;
     const urls = urlsFor(opts.host, port);
-    console.log(`\n  mada is serving ${root}\n`);
+    console.log(`\n  mada is serving ${root}${backgroundLog ? ' in the background' : ''}\n`);
     urls.forEach((u, i) => console.log(`  ${i === 0 ? 'Local:  ' : 'Network:'} ${u}`));
     console.log(`\n  ${count(scan.pageCount, 'page')}, ${count(scan.folderCount, 'folder')}, languages ${scan.langs.join(', ')}`);
     if (!scan.pageCount) console.log('  No .md files found yet; add some and reload.');
@@ -462,9 +479,120 @@ function serve(opts) {
       }
     }
     if (opts.noPassword) console.log('  Not password protected this time: --no-password was given.');
-    console.log('  Press Ctrl+C to stop.\n');
-    if (opts.open) openBrowser(urls[0]);
+    if (!backgroundLog) {
+      console.log('  Press Ctrl+C to stop.\n');
+      if (opts.open) openBrowser(urls[0]);
+      return;
+    }
+    console.log(`\n  Running in the background as process ${process.pid}. Its output goes to:\n  ${backgroundLog}`);
+    console.log(`  Stop it with: ${stopCommandFor(opts.folder)}   (mada ps lists every site in the background)\n`);
+    runInBackground({ pid: process.pid, folder: root, host: opts.host, port, url: urls[0], log: backgroundLog, started: Date.now() });
   });
+}
+
+/* The stop command for a folder as it was typed, quoted when it has spaces. */
+function stopCommandFor(folder) {
+  if (folder === '.' || folder === './' || folder === '.\\') return 'mada stop';
+  return `mada stop ${/[\s"']/.test(folder) ? `"${folder}"` : folder}`;
+}
+
+/* The server side of --detach, once it listens: leave a record for mada ps and mada stop, remove it on the
+   way out, and tell the starting mada, which then returns to the prompt. */
+function runInBackground(info) {
+  background.register(info);
+  process.on('exit', (code) => {
+    background.unregister(info.pid);
+    if (code === 0) background.forget(info); // the log is kept only when something went wrong
+  });
+  // mada stop and kill send SIGTERM; without a handler, Node would end before the 'exit' cleanup above.
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
+  // The starting mada may have stopped waiting (a slow start); then there is no one left to tell.
+  if (process.send && process.connected) {
+    process.send({ ready: true, url: info.url }, () => { if (process.connected) process.disconnect(); });
+  }
+}
+
+/*
+ * --detach: starts this same command again as a separate process with its output in a log file, waits until
+ * that server listens (or fails), shows what it printed, and returns. The new process is not tied to this
+ * terminal, so closing the terminal leaves the site running.
+ */
+async function detach(opts) {
+  resolveRoot(opts.folder); // a missing folder is reported here, before anything starts
+  const log = background.newLogFile();
+  const out = fs.openSync(log, 'w');
+  // Options handled here are not repeated: the password was already saved, and the browser opens from here.
+  const args = process.argv.slice(2).filter((a) => !DETACH_OWN.has(a));
+  const child = spawn(process.execPath, [...process.execArgv, __filename, ...args], {
+    cwd: process.cwd(),
+    env: { ...process.env, [background.LOG_ENV]: log },
+    detached: true,
+    windowsHide: true,
+    stdio: ['ignore', out, out, 'ipc'],
+  });
+  fs.closeSync(out);
+  const outcome = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ slow: true }), 60000);
+    const settle = (value) => { clearTimeout(timer); resolve(value); };
+    child.once('message', (msg) => settle(msg));
+    child.once('exit', (code) => settle({ exitCode: code }));
+    child.once('error', (err) => settle({ error: err }));
+    process.once('SIGINT', () => { child.kill(); settle({ exitCode: 130 }); });
+  });
+  const printed = () => { try { return fs.readFileSync(log, 'utf8'); } catch (err) { return ''; } };
+
+  if (outcome.ready) {
+    process.stdout.write(printed());
+    if (opts.open) openBrowser(outcome.url);
+  } else if (outcome.slow) {
+    console.log(`\n  mada is still starting in the background (process ${child.pid}). Its output goes to:\n  ${log}\n`);
+  } else {
+    process.stderr.write(printed());
+    fs.rmSync(log, { force: true });
+    if (outcome.error) fail(`could not start in the background: ${outcome.error.message}`);
+    process.exit(outcome.exitCode || 1);
+  }
+  if (child.connected) child.disconnect();
+  child.unref();
+}
+const DETACH_OWN = new Set(['-d', '--detach', '-o', '--open', '--password', '--remove-password']);
+
+/* mada ps: the sites running in the background. */
+async function listBackground() {
+  const running = await background.list();
+  if (!running.length) return console.log('\n  No mada site is running in the background.\n');
+  const rows = [['PROCESS', 'ADDRESS', 'UP', 'FOLDER'],
+    ...running.map((r) => [String(r.pid), r.url, uptime(Date.now() - r.started), r.folder])];
+  const widths = rows[0].map((_, col) => Math.max(...rows.map((row) => row[col].length)));
+  console.log('');
+  for (const row of rows) console.log('  ' + row.map((cell, col) => (col < row.length - 1 ? cell.padEnd(widths[col]) : cell)).join('   '));
+  console.log('');
+}
+
+/* "45s", "12m", "3h 5m", "2d 4h". */
+function uptime(ms) {
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`;
+}
+
+/* mada stop [folder] [--all]: ends the folder's background sites, or every one. */
+async function stopBackground(opts) {
+  const running = await background.list();
+  const root = path.resolve(opts.folder);
+  const targets = opts.all ? running : running.filter((r) => background.sameFolder(r.folder, root));
+  if (!targets.length) {
+    if (opts.all) return console.log('\n  No mada site is running in the background.\n');
+    fail(`no mada site is running in the background for ${root}. "mada ps" lists the ones that are.`);
+  }
+  console.log('');
+  for (const r of targets) {
+    await background.stop(r);
+    console.log(`  Stopped ${r.url}  (${r.folder}, process ${r.pid})`);
+  }
+  console.log('');
 }
 
 /* One line on whether search engines may index the site. */
@@ -646,8 +774,11 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.command === 'ps') return listBackground();
+  if (opts.command === 'stop') return stopBackground(opts);
   if (opts.password || opts.removePassword) await savePassword(opts);
   if (opts.command === 'build') build(opts);
+  else if (opts.detach) await detach(opts);
   else serve(opts);
 }
 
