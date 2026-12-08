@@ -21,6 +21,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Search:** press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the full text of every page. Matching words are highlighted in the results.
 - **Reading:** a table of contents that follows your scroll position, a link on every heading, an estimated reading time and a button that copies the page as Markdown.
 - **Markdown:** tables, GitHub-style callouts (`> [!NOTE]`), highlighted code, images, collapsible `<details>` blocks and links between pages.
+- **Images:** click an image to open it in a lightbox, then zoom with the buttons, the mouse wheel or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd>, and drag to look around.
 - **Languages:** put a translation next to the original (`setup.md` and `setup.en.md`) and readers get a language switch. Pages without a translation fall back to the default language, with a notice.
 - **Preferences:** readers choose a light, dark or system theme and a text size, and can collapse the sidebar. The choices are remembered.
 - **Mobile:** the sidebar becomes a drawer, and every control has a touch-sized target.
