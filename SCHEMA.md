@@ -221,7 +221,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "shell": { "light": "#06244a", "dark": "#061630" },
   "fontSize": 15,
   "sidebarLabels": "title",
-  "indexing": false,
+  "indexing": true,
   "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
   "labels": { "en": { "search": "Find" } }
 }
@@ -237,7 +237,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `shell` | colour, or `light` and `dark` colours | navy | The colour of the frame around the page and behind the sidebar. |
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
-| `indexing` | `true` or `false` | `true` | `false` asks search engines to leave the site out. See [Search Engines](README.md#search-engines). |
+| `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |
 
@@ -379,7 +379,7 @@ mada reports problems in the terminal or on the page:
 | `mada.json is not valid JSON` | A syntax error in the settings. The message gives the line and column. | Look for a trailing comma or single quotes. |
 | `mada.json must contain a JSON object` | The file holds something else, such as a list. | Wrap the settings in `{ }`. |
 | `Skipping invalid …/_folder.json` | A folder's settings file is broken. The section still shows, with default settings. | Fix the JSON in that file. |
-| "Could not load the configuration" (on the page) | The page couldn't read the site settings. The reason is shown below. | Fix `mada.json`, then reload. |
+| "Could not load the configuration" (on the page) | The page couldn't read the site settings. The reason is shown below. | Fix `mada.json`. While mada is serving, the page then offers a refresh; otherwise reload it. |
 | "This page is not available in … yet" (on the page) | The page has no translation for the reader's language. | Add `name.<language>.md`, or leave it: the default language is shown. |
 | "Page not found" (on the page) | The address doesn't match any page. Similar pages are suggested. | Check the link. Pages that were renamed get a new address. |
 

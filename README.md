@@ -6,7 +6,7 @@
 
 Most documentation tools ask for a project setup, a build step, a theme and a config file before the first page appears. mada skips all of that. It is **a small Node.js command with zero dependencies**, and it works in two ways:
 
-- **Serve**, with `mada .`, to publish a folder straight away. Edit a page, refresh the browser, and the change is there.
+- **Serve**, with `mada .`, to publish a folder straight away. Edit a page and the open browser offers a refresh.
 - **Build**, with `mada build`, to write a static site that any web host can serve.
 
 See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages, folders and `mada.json` work.
@@ -24,7 +24,8 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Languages:** put a translation next to the original (`setup.md` and `setup.en.md`) and readers get a language switch. Pages without a translation fall back to the default language, with a notice.
 - **Preferences:** readers choose a light, dark or system theme and a text size, and can collapse the sidebar. The choices are remembered.
 - **Mobile:** the sidebar becomes a drawer, and every control has a touch-sized target.
-- **Privacy:** one setting keeps the site out of search engines. See [Search Engines](#search-engines).
+- **Privacy:** search engines are asked to stay away unless you add `--publish`. See [Search Engines](#search-engines).
+- **Live reload:** while mada serves a folder, open pages notice when a file changes and offer a refresh.
 
 ### What mada serves
 
@@ -43,7 +44,7 @@ mada is meant to be pointed at a folder and left running, so it is strict about 
 | --- | --- | --- |
 | 1 | Read settings | `mada.json` in the folder is read on every request, so changes apply on the next reload. Every setting is optional. |
 | 2 | Scan | The folder is walked. Files are grouped by page (`x.md` with `x.en.md`), their front matter is read, and the sidebar tree is sorted. |
-| 3 | Serve | The viewer in [serve/](serve/) is sent as is. Its settings (`config.json`) and sidebar (`docs.json`) are generated from steps 1 and 2. Pages and images come straight from the folder. |
+| 3 | Serve | The viewer in [serve/](serve/) is sent as is. Its settings (`config.json`) and sidebar (`docs.json`) are generated from steps 1 and 2. Pages and images come straight from the folder. The folder is watched, and open pages are told when it changes. |
 | 4 | Render | In the browser, the viewer turns the Markdown into HTML, cleans it, rewrites links between pages and builds the table of contents and the search index. |
 | 5 | Build (optional) | `mada build` writes the same files into a folder, ready for static hosting. |
 
@@ -175,10 +176,12 @@ mada prints where the site is:
   Local:   http://localhost:3000/
 
   1 page, 0 folders, languages en
+  Watching for changes: open pages offer a refresh when files change.
+  Search engines are asked not to index this site. Add --publish to allow it.
   Press Ctrl+C to stop.
 ```
 
-Open the address in a browser. Add more `.md` files and folders, refresh, and they appear in the sidebar. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop.
+Open the address in a browser. Add more `.md` files and folders, and the page shows a notice with a **Refresh** button; refresh, and they appear in the sidebar. The notice waits for you, so it never interrupts reading. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop.
 
 ### Arguments
 
@@ -189,6 +192,7 @@ Open the address in a browser. Add more `.md` files and folders, refresh, and th
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
 | `--out <dir>` | no | `dist` | The output folder for `mada build`. |
+| `--publish` | no | off | Let search engines index the site. Without it, they are asked not to. Works with `mada` and `mada build`. See [Search Engines](#search-engines). |
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
 | `-v`, `--version` | no | none | Show the version. |
@@ -203,6 +207,7 @@ mada docs --port 80             # serve ./docs on port 80
 mada . --host 0.0.0.0 --open    # share it on the local network and open the browser
 mada build docs --out site      # write ./docs as a static site to ./site
 mada . --sidebar-labels filename  # label the sidebar with file and folder names
+mada build docs --publish       # a static site that search engines may index
 ```
 
 ### Build a static site
@@ -255,7 +260,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `shell` | navy | Colour of the frame around the page. |
 | `fontSize` | `15` | Reading text size, from 12 to 24. |
 | `sidebarLabels` | `"title"` | `"filename"` labels the sidebar with file and folder names instead of titles. |
-| `indexing` | `true` | `false` asks search engines not to index the site. |
+| `indexing` | `false` | `true` lets search engines index the site, like `--publish`. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |
 
@@ -286,11 +291,20 @@ mada only replaces an output folder that is empty or that it made itself (the `.
 
 ## Search Engines
 
-Set `"indexing": false` in `mada.json` to keep the site out of search results. mada then:
+By default, mada asks search engines to leave the site out of their results. It:
 
-- adds `<meta name="robots" content="noindex, nofollow">` to the page;
-- sends an `X-Robots-Tag: noindex, nofollow` header with every response;
+- adds `<meta name="robots" content="noindex, nofollow">` to the page (`mada build` writes it into `index.html`);
+- sends an `X-Robots-Tag: noindex, nofollow` header with every response while serving;
 - serves a `robots.txt` that keeps crawlers away from the raw Markdown.
+
+To let search engines index the site, add `--publish`:
+
+```bash
+mada . --publish
+mada build docs --out dist --publish
+```
+
+`"indexing": true` in `mada.json` does the same for every run. The startup message always says which way the site is set.
 
 The page itself stays reachable by crawlers on purpose: they must load it to see the noindex tag. This keeps a site out of search results, but it does not make it private. For private documents, put the site behind a login, a VPN or a reverse proxy with access control.
 
@@ -302,7 +316,8 @@ The page itself stays reachable by crawlers on purpose: they must load it to see
 ├── bin/
 │   └── mada.js           the command: arguments, HTTP server and static build
 ├── lib/
-│   └── site.js           folder scan, mada.json settings and the rules for which files are served
+│   ├── site.js           folder scan, mada.json settings and the rules for which files are served
+│   └── live.js           watches the folder and tells open pages when it changes
 ├── serve/
 │   ├── index.html        the viewer page
 │   └── assets/           its CSS (app.css) and JavaScript (app.js, boot.js)
@@ -318,7 +333,8 @@ The page itself stays reachable by crawlers on purpose: they must load it to see
 ## Limitations
 
 - **Readers need internet access.** The viewer loads its libraries and font from CDNs, so it doesn't work on a fully offline network.
-- **No automatic refresh.** After editing a page, refresh the browser to see the change.
+- **Refresh is offered, not automatic.** When the folder changes, open pages show a notice and you choose when to refresh. A static site from `mada build` has no server to ask, so it shows no notice.
+- **Live reload needs a folder watcher.** It works on Windows and macOS, and on Linux with Node.js 20 or newer. Where it is not available, mada says so at start and you refresh by hand.
 - **Plain HTTP only.** For HTTPS, put mada behind a reverse proxy such as Caddy or nginx, or use `mada build` with a static host.
 - **Simple front matter.** Only `key: value` lines are read. Lists and nested YAML are not supported.
 - **Two built-in interface languages.** The interface text exists in Indonesian and English. Pages can be in any language, but for others the buttons and menus stay in English unless you translate them with `labels`.

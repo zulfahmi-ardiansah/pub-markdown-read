@@ -2,12 +2,14 @@
 /*
  * mada: serve a folder of Markdown as a documentation site, or build it into a static one.
  *
- *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open]
- *   mada build [folder] [--out dist]
+ *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open] [--publish]
+ *   mada build [folder] [--out dist] [--publish]
  *
  * The viewer (serve/) is served as is; config.json, docs.json and robots.txt are generated from the
- * folder on every request, so new or renamed pages appear on reload. Only Markdown and media files of
+ * folder on every request, so new or renamed pages appear on reload. While serving, the folder is
+ * watched and open pages are told when it changes (lib/live.js). Only Markdown and media files of
  * the folder are reachable (see isPublicFile in lib/site.js); hidden files never are.
+ * Search engines are asked to stay away unless --publish (or "indexing": true) says otherwise.
  * No dependencies: Node's own http, fs and path.
  */
 'use strict';
@@ -18,6 +20,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const site = require('../lib/site');
+const live = require('../lib/live');
 const pkg = require('../package.json');
 
 const VIEWER_DIR = path.join(__dirname, '..', 'serve');
@@ -35,18 +38,21 @@ Options
                     use 0.0.0.0 to make it reachable from other devices)
   -o, --open        open the site in the browser
       --out <dir>   output folder for "mada build"
+      --publish     let search engines index the site (default: ask them not to)
       --sidebar-labels <title|filename>
                     sidebar text: page titles (default) or file and folder names;
                     overrides "sidebarLabels" in mada.json
   -h, --help        show this help
   -v, --version     show the version
 
-Settings are read from mada.json in the folder (all optional).
+Settings are read from mada.json in the folder (all optional). While serving, open pages
+offer a refresh when files in the folder change.
 
 Examples
   mada .                     serve the current folder on http://localhost:3000
   mada docs --port 80        serve ./docs on port 80
   mada build docs --out site write ./docs as a static site to ./site
+  mada build docs --publish  build a site that search engines may index
   mada . --sidebar-labels filename
                              serve, showing file and folder names in the sidebar`;
 
@@ -83,6 +89,7 @@ function parseArgs(argv) {
       case '--host': opts.host = takeValue(); break;
       case '-o': case '--open': opts.open = true; break;
       case '--out': opts.out = takeValue(); break;
+      case '--publish': opts.overrides.indexing = true; break;
       case '--sidebar-labels': {
         const mode = takeValue();
         if (!site.SIDEBAR_LABELS.includes(mode)) fail(`--sidebar-labels must be ${site.SIDEBAR_LABELS.join(' or ')}.`);
@@ -153,7 +160,7 @@ function sendFile(req, res, file, type, headers) {
   });
 }
 
-function createHandler(root, overrides) {
+function createHandler(root, overrides, watcher) {
   return (req, res) => {
     const text = { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' };
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -177,7 +184,7 @@ function createHandler(root, overrides) {
     }
     if (settingsError && pathname === '/config.json') return send(req, res, 500, settingsError, text);
     const headers = { ...BASE_HEADERS };
-    if (settings.indexing === false) headers['X-Robots-Tag'] = 'noindex, nofollow';
+    if (!site.isIndexed(settings)) headers['X-Robots-Tag'] = 'noindex, nofollow';
 
     if (pathname === '/' || pathname === '/index.html') {
       return sendFile(req, res, path.join(VIEWER_DIR, 'index.html'), site.VIEWER_TYPES['.html'], {
@@ -185,7 +192,10 @@ function createHandler(root, overrides) {
         'Content-Security-Policy': "frame-ancestors 'none'", // the rest of the policy is in index.html
       });
     }
-    if (pathname === '/config.json') return sendJson(req, res, site.viewerConfig(settings, root), headers);
+    if (pathname === '/config.json') {
+      return sendJson(req, res, { ...site.viewerConfig(settings, root), liveReload: watcher.enabled }, headers);
+    }
+    if (pathname === live.LIVE_PATH && watcher.enabled) return watcher.connect(req, res, headers);
     if (pathname === '/docs.json') {
       const { manifest } = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
       return sendJson(req, res, manifest, headers);
@@ -241,7 +251,8 @@ function serve(opts) {
   const settings = readSettingsOrExit(root, opts.overrides);
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
-  const server = http.createServer(createHandler(root, opts.overrides));
+  const watcher = live.watchFolder(root);
+  const server = http.createServer(createHandler(root, opts.overrides, watcher));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') fail(`port ${opts.port} is already in use. Try --port ${opts.port + 1}.`);
     if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);
@@ -254,9 +265,20 @@ function serve(opts) {
     urls.forEach((u, i) => console.log(`  ${i === 0 ? 'Local:  ' : 'Network:'} ${u}`));
     console.log(`\n  ${count(scan.pageCount, 'page')}, ${count(scan.folderCount, 'folder')}, languages ${scan.langs.join(', ')}`);
     if (!scan.pageCount) console.log('  No .md files found yet; add some and reload.');
+    console.log(watcher.enabled
+      ? '  Watching for changes: open pages offer a refresh when files change.'
+      : `  Not watching for changes (${watcher.reason}); reload the page to see edits.`);
+    console.log(`  ${indexingNote(settings)}`);
     console.log('  Press Ctrl+C to stop.\n');
     if (opts.open) openBrowser(urls[0]);
   });
+}
+
+/* One line on whether search engines may index the site. */
+function indexingNote(settings) {
+  return site.isIndexed(settings)
+    ? 'Search engines may index this site.'
+    : 'Search engines are asked not to index this site. Add --publish to allow it.';
 }
 
 /* ---------- Build ---------- */
@@ -298,7 +320,11 @@ function build(opts) {
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
-  fs.copyFileSync(path.join(VIEWER_DIR, 'index.html'), path.join(out, 'index.html'));
+  // A static host sends no X-Robots-Tag, so the noindex goes into the page itself, where crawlers that
+  // do not run scripts still see it. (The viewer adds the same tag at runtime; see applyConfig.)
+  let html = fs.readFileSync(path.join(VIEWER_DIR, 'index.html'), 'utf8');
+  if (!site.isIndexed(settings)) html = html.replace('<title>', '<meta name="robots" content="noindex, nofollow">\n<title>');
+  fs.writeFileSync(path.join(out, 'index.html'), html);
   for (const name of fs.readdirSync(path.join(VIEWER_DIR, 'assets'))) {
     fs.copyFileSync(path.join(VIEWER_DIR, 'assets', name), path.join(out, 'assets', name));
   }
@@ -310,6 +336,7 @@ function build(opts) {
 
   console.log(`\n  Built ${out}`);
   console.log(`  ${count(scan.pageCount, 'page')}, ${count(files, 'file')} copied, languages ${scan.langs.join(', ')}`);
+  console.log(`  ${indexingNote(settings)}`);
   console.log('  Upload the folder to any static host; the site must be served over http(s), not opened as a file.\n');
 }
 

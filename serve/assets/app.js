@@ -18,6 +18,8 @@
 /* ---------- Constants and labels ---------- */
 const CONFIG_URL = 'config.json';
 const MANIFEST_URL = 'docs.json';
+/* mada's change notifications (lib/live.js), relative so a site behind a path prefix still finds them. */
+const LIVE_URL = '__mada/events';
 const STORE = {
   theme: 'mdserve.theme',
   lang: 'mdserve.lang',
@@ -61,7 +63,8 @@ function normalizeConfig(cfg) {
     langs,
     declaredLangs: [def, ...declared.filter((l) => l !== def)],
     labels: cfg.labels || {},
-    indexing: cfg.indexing !== false,
+    indexing: cfg.indexing === true,
+    liveReload: cfg.liveReload === true, // set by `mada` while serving; never in a static build
     buildId: '',
   };
 }
@@ -79,6 +82,9 @@ const LABELS = {
     onThisPage: 'Di halaman ini',
     copyMarkdown: 'Salin Markdown',
     copied: 'Tersalin',
+    folderChanged: 'Isi folder dokumentasi berubah.',
+    refresh: 'Muat ulang',
+    dismiss: 'Tutup',
     copyLink: 'Salin tautan',
     linkCopied: 'Tautan disalin',
     prev: 'Halaman Sebelumnya',
@@ -130,6 +136,9 @@ const LABELS = {
     onThisPage: 'On this page',
     copyMarkdown: 'Copy Markdown',
     copied: 'Copied',
+    folderChanged: 'The docs folder has changed.',
+    refresh: 'Refresh',
+    dismiss: 'Dismiss',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
     prev: 'Previous Page',
@@ -360,6 +369,7 @@ function app() {
     loadSeq: 0,
     copied: false,
     toast: '',
+    folderChanged: false, // mada reported a change in the folder; the page offers a refresh
     activeIds: [],
     thumb: { top: 0, height: 0 },
     headingEls: [],
@@ -404,7 +414,9 @@ function app() {
         if (!res.ok) {
           // mada answers a broken mada.json with the parse error as text; show it.
           const detail = res.status === 500 ? (await res.text().catch(() => '')).slice(0, 300) : '';
-          throw new Error(`${url}: HTTP ${res.status}${detail ? `. ${detail}` : ''}`);
+          const err = new Error(`${url}: HTTP ${res.status}${detail ? `. ${detail}` : ''}`);
+          err.status = res.status;
+          throw err;
         }
         try { return await res.json(); } catch (e) { throw new Error(`${url}: ${e.message}`); }
       };
@@ -417,10 +429,14 @@ function app() {
         this.manifestError = String(err && err.message || err);
         this.lang = this.pickInitialLang();
         this.ready = true;
+        // Only mada's own server answers config.json with 500 (a broken mada.json), so it is watching
+        // the folder: once the file is fixed, the page offers a refresh.
+        if (err && err.status === 500) this.watchFolder();
         return;
       }
       this.lang = this.pickInitialLang();
       this.ready = true;
+      if (this.site.liveReload) this.watchFolder();
       await this.onRoute();
     },
 
@@ -440,7 +456,8 @@ function app() {
       rootStyle.setProperty('--shell-dark', colors.shellDark);
       rootStyle.setProperty('--content-base', colors.contentBase);
       storageSet(STORE.colors, JSON.stringify(colors));
-      // "indexing": false asks search engines to leave the site out; mada also sends X-Robots-Tag and robots.txt.
+      // Unless indexing is on (mada --publish), search engines are asked to leave the site out; mada also
+      // sends X-Robots-Tag and robots.txt, and mada build writes the same tag into index.html.
       let robots = document.querySelector('meta[name="robots"]');
       if (!this.site.indexing) {
         if (!robots) {
@@ -928,6 +945,20 @@ function app() {
       history.replaceState(null, '', a.getAttribute('href'));
       this.scrollToHeading(a.dataset.anchor, true);
     },
+    /* Listens for mada's change events. After the server comes back from a restart, its settings may
+       differ too, so a reconnect also offers a refresh. */
+    watchFolder() {
+      if (!window.EventSource) return;
+      const source = new EventSource(LIVE_URL);
+      let lost = false;
+      source.addEventListener('change', () => { this.folderChanged = true; });
+      source.addEventListener('error', () => { lost = true; });
+      source.addEventListener('open', () => {
+        if (lost) this.folderChanged = true;
+        lost = false;
+      });
+    },
+    refresh() { location.reload(); },
     showToast(msg) {
       this.toast = msg;
       clearTimeout(this._toastTimer);
