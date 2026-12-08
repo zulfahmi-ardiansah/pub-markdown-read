@@ -48,7 +48,7 @@ mada is meant to be pointed at a folder and left running, so it is strict about 
 | --- | --- | --- |
 | 1 | Read settings | `mada.json` in the folder is read on every request, so changes apply on the next reload. Every setting is optional. |
 | 2 | Scan | The folder is walked. Files are grouped by page (`x.md` with `x.en.md`), their front matter is read, and the sidebar tree is sorted. |
-| 3 | Serve | The viewer in [serve/](serve/) is sent as is. Its settings (`config.json`) and sidebar (`docs.json`) are generated from steps 1 and 2. Pages and images come straight from the folder. The folder is watched, and open pages are told when it changes. |
+| 3 | Serve | The viewer in [serve/](serve/) is sent as is. Its settings (`config.json`) and sidebar (`docs.json`) are generated from steps 1 and 2. Pages and images come straight from the folder. The folder is watched, and open pages are told when it changes. The sidebar is kept in memory until a file changes, and text is sent compressed (Brotli or gzip), so one mada serves a whole team. |
 | 4 | Render | In the browser, the viewer turns the Markdown into HTML, cleans it, rewrites links between pages and builds the table of contents and the search index. |
 | 5 | Build (optional) | `mada build` writes the same files into a folder, ready for static hosting. |
 

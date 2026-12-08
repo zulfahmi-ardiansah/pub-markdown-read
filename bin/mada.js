@@ -6,8 +6,9 @@
  *   mada build [folder] [--out dist] [--publish]
  *
  * The viewer (serve/) is served as is; config.json, docs.json and robots.txt are generated from the
- * folder on every request, so new or renamed pages appear on reload. While serving, the folder is
- * watched and open pages are told when it changes (lib/live.js). Only Markdown and media files of
+ * folder, so new or renamed pages appear on reload. While serving, the folder is watched and open pages
+ * are told when it changes (lib/live.js). Settings, the sidebar and compressed copies of text files are
+ * kept in memory until their files change (lib/cache.js). Only Markdown and media files of
  * the folder are reachable (see isPublicFile in lib/site.js); hidden files never are.
  * Search engines are asked to stay away unless --publish (or "indexing": true) says otherwise.
  * With a password in mada.json, every request needs a signed-in session (lib/auth.js).
@@ -24,6 +25,7 @@ const { spawn } = require('child_process');
 const site = require('../lib/site');
 const live = require('../lib/live');
 const auth = require('../lib/auth');
+const cache = require('../lib/cache');
 const pkg = require('../package.json');
 
 const VIEWER_DIR = path.join(__dirname, '..', 'serve');
@@ -228,9 +230,25 @@ const PROTECTED_CACHE = 'private, no-cache';
 /* Files of the folder are data, never pages: an SVG or HTML-ish file opened directly cannot run script. */
 const CONTENT_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
 
-function send(req, res, status, body, headers) {
-  const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
-  res.writeHead(status, { ...headers, 'Content-Length': buf.length });
+/* Sends `body`, compressed when the reader accepts it and it is big enough to gain. `encoded` (a Map) keeps
+   the compressed copies of a body that is sent again and again, such as docs.json. */
+function send(req, res, status, body, headers, encoded) {
+  let buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+  const out = { ...headers };
+  if (cache.mayCompress(out['Content-Type'], buf.length)) {
+    out.Vary = 'Accept-Encoding';
+    const encoding = cache.pickEncoding(req);
+    if (encoding) {
+      let data = encoded && encoded.get(encoding);
+      if (!data) {
+        data = cache.compressSync(buf, encoding);
+        if (encoded) encoded.set(encoding, data);
+      }
+      buf = data;
+      out['Content-Encoding'] = encoding;
+    }
+  }
+  res.writeHead(status, { ...out, 'Content-Length': buf.length });
   res.end(req.method === 'HEAD' ? undefined : buf);
 }
 
@@ -238,27 +256,54 @@ function sendJson(req, res, data, headers) {
   send(req, res, 200, JSON.stringify(data), { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
 }
 
+const compressedFiles = cache.compressedFiles();
+
+/* Whether the reader's copy, named by If-None-Match or dated by If-Modified-Since, is still current. */
+function isFresh(req, etag, stat) {
+  const match = req.headers['if-none-match'];
+  if (match !== undefined) {
+    const bare = (tag) => tag.trim().replace(/^W\//, '');
+    return match === '*' || match.split(',').some((tag) => bare(tag) === bare(etag));
+  }
+  // Dates have whole seconds, so an edit within the same second as the reader's copy would go unseen; the
+  // ETag above has no such gap, and browsers send it whenever the response had one.
+  const since = req.headers['if-modified-since'];
+  return Boolean(since) && Date.parse(since) >= Math.floor(stat.mtimeMs / 1000) * 1000;
+}
+
 function sendFile(req, res, file, type, headers) {
   fs.stat(file, (err, stat) => {
-    if (err || !stat.isFile()) return send(req, res, 404, 'Not found', { ...headers, 'Content-Type': 'text/plain; charset=utf-8' });
-    const modified = stat.mtime.toUTCString();
-    const since = req.headers['if-modified-since'];
-    if (since && Date.parse(since) >= Math.floor(stat.mtimeMs / 1000) * 1000) {
-      res.writeHead(304, { ...headers, 'Last-Modified': modified });
+    const notFound = () => send(req, res, 404, 'Not found', { ...headers, 'Content-Type': 'text/plain; charset=utf-8' });
+    if (err || !stat.isFile()) return notFound();
+    const etag = `W/"${stat.size.toString(36)}-${stat.mtimeMs.toString(36)}"`;
+    const out = { ...headers, 'Last-Modified': stat.mtime.toUTCString(), ETag: etag };
+    const compress = cache.mayCompress(type, stat.size);
+    if (compress) out.Vary = 'Accept-Encoding';
+    if (isFresh(req, etag, stat)) {
+      res.writeHead(304, out);
       return res.end();
     }
-    res.writeHead(200, { ...headers, 'Content-Type': type, 'Content-Length': stat.size, 'Last-Modified': modified });
+    out['Content-Type'] = type;
+    const encoding = compress && cache.pickEncoding(req);
+    if (encoding) {
+      return compressedFiles.get(file, stat, encoding).then((data) => {
+        res.writeHead(200, { ...out, 'Content-Encoding': encoding, 'Content-Length': data.length });
+        res.end(req.method === 'HEAD' ? undefined : data);
+      }, notFound); // gone between the stat and the read
+    }
+    res.writeHead(200, { ...out, 'Content-Length': stat.size });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   });
 }
 
-function createHandler(root, opts, watcher, initialSettings) {
+function createHandler(root, opts, watcher, sidebar, initialSettings) {
   const { overrides } = opts;
   const gate = auth.createGate();
   const hostAllowed = hostChecker(opts.allowedHosts);
-  const settingsFile = path.join(root, site.SETTINGS_FILE);
+  const readSettings = cache.settingsReader(root);
   let lastGood = initialSettings; // the settings of the last mada.json that could be read
+  let lastRead; // the parsed mada.json behind lastGood: the same object while the file is unchanged
   let vanished = false;
   return (req, res) => {
     const text = { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' };
@@ -273,20 +318,27 @@ function createHandler(root, opts, watcher, initialSettings) {
       return send(req, res, 400, 'Bad request', text);
     }
 
-    // Settings are re-read on every request, so edits to mada.json apply on reload. A broken file fails
-    // only config.json, so the viewer can show the error on its own screen; everything else runs on the
-    // last settings that could be read. That keeps a password in force while its file is being edited.
+    // Settings are checked on every request (and parsed again only when mada.json changed), so edits apply
+    // on reload. A broken file fails only config.json, so the viewer can show the error on its own screen;
+    // everything else runs on the last settings that could be read. That keeps a password in force while
+    // its file is being edited. The settings object stays the same while the file does, which is what
+    // tells the sidebar cache it may keep its copy.
     let settings = lastGood;
     let settingsError = null;
     try {
-      if (lastGood.password && !fs.existsSync(settingsFile)) {
+      const read = readSettings(); // null when mada.json does not exist
+      if (read === null && lastGood.password) {
         // mada.json is gone while a password is in force: an editor saving by delete-and-rename, or a
         // deletion. Keep the password until the file is back (or mada restarts), so the site never opens
         // by accident. To open a site, remove its password with --remove-password.
         if (!vanished) console.warn('mada: mada.json is gone; its password stays in force until the file is back or mada restarts.');
         vanished = true;
       } else {
-        settings = lastGood = { ...site.loadSettings(root), ...overrides };
+        if (read !== lastRead) {
+          lastRead = read;
+          lastGood = { ...read, ...overrides };
+        }
+        settings = lastGood;
         vanished = false;
       }
     } catch (err) {
@@ -317,8 +369,8 @@ function createHandler(root, opts, watcher, initialSettings) {
     }
     if (pathname === live.LIVE_PATH && watcher.enabled) return watcher.connect(req, res, headers);
     if (pathname === '/docs.json') {
-      const { manifest } = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
-      return sendJson(req, res, manifest, headers);
+      const { body, encoded } = sidebar.get(settings);
+      return send(req, res, 200, body, { ...headers, 'Content-Type': 'application/json; charset=utf-8' }, encoded);
     }
 
     if (pathname.startsWith('/assets/')) {
@@ -368,10 +420,11 @@ function openBrowser(url) {
 function serve(opts) {
   const root = resolveRoot(opts.folder);
   const settings = readSettingsOrExit(root, opts.overrides);
-  const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
-
   const watcher = live.watchFolder(root);
-  const server = http.createServer(createHandler(root, opts, watcher, settings));
+  const sidebar = cache.sidebarCache(root, watcher, (msg) => console.warn(`mada: ${msg}`));
+  const { scan } = sidebar.get(settings); // also reads every page once, so the first readers wait less
+
+  const server = http.createServer(createHandler(root, opts, watcher, sidebar, settings));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') fail(`port ${opts.port} is already in use. Try --port ${opts.port + 1}.`);
     if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);
