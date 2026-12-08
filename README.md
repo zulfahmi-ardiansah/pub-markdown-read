@@ -72,21 +72,21 @@ Readers need a modern browser with internet access. The viewer loads its librari
 
 ### Install the `mada` command
 
-To use `mada` in any folder, install it globally. The quickest way is straight from the public GitHub repository:
+To use `mada` in any folder, install it globally from the public GitHub repository:
 
 ```bash
-npm install -g github:zulfahmi-ardiansah/pub-markdown-read
+npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz
 ```
 
-npm downloads the repository and installs the command under the name `mada`. Check it with `mada --version`.
+npm downloads the repository as an archive and installs the command under the name `mada`. Check it with `mada --version`.
 
 | To install… | Run this |
 | --- | --- |
-| The latest version (`master` branch) | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read` |
-| A released version | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read#v0.1.0` |
-| A fixed commit | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read#<commit-sha>` |
-| With the full git URL | `npm install -g git+https://github.com/zulfahmi-ardiansah/pub-markdown-read.git` |
-| With pnpm | `pnpm add -g github:zulfahmi-ardiansah/pub-markdown-read` |
+| The latest version (`master` branch) | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz` |
+| A released version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.1.0.tar.gz` |
+| A fixed commit | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/<commit-sha>.tar.gz` |
+
+> **Warning:** for a global install, use the archive address above, not `github:…` or `git+https://…`. With npm 11, a global install from a git address links `mada` to a temporary folder that npm deletes straight away, and `mada` then fails with `Cannot find module …\node_modules\mada\bin\mada.js`. Installing inside a project (below) is not affected.
 
 > **Note:** npm doesn't update a GitHub install by itself. See [Update mada](#update-mada).
 
@@ -141,9 +141,8 @@ git ls-remote --tags https://github.com/zulfahmi-ardiansah/pub-markdown-read
 
 | You installed it… | Update with |
 | --- | --- |
-| Globally from GitHub (latest) | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read` |
-| Globally, a released version | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read#v0.2.0` (the new tag) |
-| Globally with pnpm | `pnpm add -g github:zulfahmi-ardiansah/pub-markdown-read` |
+| Globally, the latest version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz` |
+| Globally, a released version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.2.0.tar.gz` (the new tag) |
 | In a project | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read#v0.2.0` |
 | With `npm link`, or from a local folder | `git pull` inside the mada folder |
 | From a packed file | `npm install -g /path/to/mada-0.2.0.tgz` (the new file) |
@@ -325,6 +324,17 @@ The page itself stays reachable by crawlers on purpose: they must load it to see
 ---
 
 ## Troubleshooting
+
+### `Error: Cannot find module '…\node_modules\mada\bin\mada.js'`
+
+**Cause:** mada was installed globally from a git address (`github:…` or `git+https://…`). npm 11 links the global `mada` to a temporary download folder and then deletes that folder, so the command points at nothing.
+
+**Solution:** remove it and install from the archive address instead:
+
+```bash
+npm uninstall -g mada
+npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz
+```
 
 ### `mada: port 3000 is already in use`
 
