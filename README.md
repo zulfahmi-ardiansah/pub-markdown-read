@@ -1,6 +1,6 @@
 # mada — Markdown Folders as Documentation Sites
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue?style=flat-square) ![Language](https://img.shields.io/badge/language-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Node](https://img.shields.io/badge/node-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![Dependencies](https://img.shields.io/badge/dependencies-0-success?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.3.0-blue?style=flat-square) ![Language](https://img.shields.io/badge/language-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Node](https://img.shields.io/badge/node-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![Dependencies](https://img.shields.io/badge/dependencies-0-success?style=flat-square)
 
 **mada turns a folder of Markdown files into a documentation site.** Point it at a folder and you get a site with a sidebar, search, a table of contents, light and dark themes and support for two or more languages. Your files stay plain Markdown: each folder becomes a sidebar section and each file becomes a page.
 
@@ -87,7 +87,7 @@ npm downloads the repository as an archive and installs the command under the na
 | To install… | Run this |
 | --- | --- |
 | The latest version (`master` branch) | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz` |
-| A released version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.2.0.tar.gz` |
+| A released version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.3.0.tar.gz` |
 | A fixed commit | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/<commit-sha>.tar.gz` |
 
 > **Warning:** for a global install, use the archive address above, not `github:…` or `git+https://…`. With npm 11, a global install from a git address links `mada` to a temporary folder that npm deletes straight away, and `mada` then fails with `Cannot find module …\node_modules\mada\bin\mada.js`. Installing inside a project (below) is not affected.
@@ -119,9 +119,9 @@ Then run it with `npx mada docs`, or add scripts to your `package.json`:
 | --- | --- | --- |
 | **Link the folder** | Working on mada itself | `npm link` (inside the mada folder) |
 | **From a local folder** | A machine without access to GitHub | `npm install -g /path/to/pub-markdown-read` |
-| **From a packed file** | Sharing a fixed version with no network access | `npm install -g /path/to/mada-0.2.0.tgz` |
+| **From a packed file** | Sharing a fixed version with no network access | `npm install -g /path/to/mada-0.3.0.tgz` |
 
-**To make the packed file**, run `npm pack` from the repository root. It creates `mada-0.2.0.tgz`, about 50 kB, holding the command, the viewer, README.md and SCHEMA.md.
+**To make the packed file**, run `npm pack` from the repository root. It creates `mada-0.3.0.tgz`, about 50 kB, holding the command, the viewer, README.md and SCHEMA.md.
 
 > **Note:** with `npm link`, every change you make to the mada folder applies at once. A packed file gives a fixed copy; install a new file to update it.
 
@@ -146,10 +146,10 @@ git ls-remote --tags https://github.com/zulfahmi-ardiansah/pub-markdown-read
 | You installed it… | Update with |
 | --- | --- |
 | Globally, the latest version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz` |
-| Globally, a released version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.2.0.tar.gz` (the new tag) |
-| In a project | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read#v0.2.0` |
+| Globally, a released version | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.3.0.tar.gz` (the new tag) |
+| In a project | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read#v0.3.0` |
 | With `npm link`, or from a local folder | `git pull` inside the mada folder |
-| From a packed file | `npm install -g /path/to/mada-0.2.0.tgz` (the new file) |
+| From a packed file | `npm install -g /path/to/mada-0.3.0.tgz` (the new file) |
 
 Running the install command again replaces the old version; there is no need to uninstall first. Run `mada --version` afterwards to confirm.
 
