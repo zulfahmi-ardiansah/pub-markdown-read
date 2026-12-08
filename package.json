@@ -1,6 +1,6 @@
 {
   "name": "mada",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Serve a folder of Markdown as a documentation site, or build it into a static one.",
   "keywords": ["markdown", "docs", "documentation", "static-site", "cli"],
   "bin": {
