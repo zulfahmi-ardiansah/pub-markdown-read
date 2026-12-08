@@ -2,9 +2,8 @@
 /*
  * mada: serve a folder of Markdown as a documentation site, or build it into a static one.
  *
- *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open] [--publish]
+ *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open] [--publish] [--password]
  *   mada build [folder] [--out dist] [--publish]
- *   mada password [folder] [--remove]
  *
  * The viewer (serve/) is served as is; config.json, docs.json and robots.txt are generated from the
  * folder on every request, so new or renamed pages appear on reload. While serving, the folder is
@@ -34,8 +33,6 @@ const HELP = `mada ${pkg.version}: serve a folder of Markdown as a documentation
 Usage
   mada [folder] [options]          serve the folder (default: the current folder)
   mada build [folder] [--out dir]  write a static site (default: ./dist)
-  mada password [folder]           protect the site with a password (asked for, never shown)
-  mada password [folder] --remove  remove the password
 
 Options
   -p, --port <n>    port to listen on (default: 3000)
@@ -44,7 +41,11 @@ Options
   -o, --open        open the site in the browser
       --out <dir>   output folder for "mada build"
       --publish     let search engines index the site (default: ask them not to)
-      --no-password "mada build" of a protected folder: build an unprotected copy anyway
+      --password    ask for a password (typing is hidden) and require it to open the site;
+                    its hash is saved in mada.json, so later runs stay protected
+      --remove-password
+                    remove the saved password from mada.json
+      --no-password ignore the saved password for this run only (serve or build)
       --sidebar-labels <title|filename>
                     sidebar text: page titles (default) or file and folder names;
                     overrides "sidebarLabels" in mada.json
@@ -59,7 +60,9 @@ Examples
   mada docs --port 80        serve ./docs on port 80
   mada build docs --out site write ./docs as a static site to ./site
   mada build docs --publish  build a site that search engines may index
-  mada password docs         ask for a password and require it to open ./docs
+  mada docs --password       ask for a password, then serve ./docs behind it
+  mada docs --remove-password
+                             remove the password, then serve ./docs openly
   mada . --sidebar-labels filename
                              serve, showing file and folder names in the sidebar`;
 
@@ -74,7 +77,10 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist', remove: false, noPassword: false };
+  const opts = {
+    command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist',
+    password: false, removePassword: false, noPassword: false,
+  };
   // Settings given on the command line; they take precedence over the folder's mada.json.
   opts.overrides = {};
   const positional = [];
@@ -89,16 +95,26 @@ function parseArgs(argv) {
       if (next === undefined || next.startsWith('-')) fail(`${arg} needs a value.`);
       return next;
     };
+    // Options that are switched on by their name alone refuse a value, so a typo fails loudly.
+    const flag = () => {
+      if (value !== undefined) fail(`${arg} takes no value.`);
+      return true;
+    };
     switch (arg) {
       case '-h': case '--help': console.log(HELP); process.exit(0); break;
       case '-v': case '--version': console.log(pkg.version); process.exit(0); break;
       case '-p': case '--port': opts.port = takeValue(); break;
       case '--host': opts.host = takeValue(); break;
-      case '-o': case '--open': opts.open = true; break;
+      case '-o': case '--open': opts.open = flag(); break;
       case '--out': opts.out = takeValue(); break;
-      case '--publish': opts.overrides.indexing = true; break;
-      case '--remove': opts.remove = true; break;
-      case '--no-password': opts.noPassword = true; break;
+      case '--publish': opts.overrides.indexing = flag(); break;
+      case '--password':
+        // Never a value on the command line, where shell history and the process list would keep it.
+        if (value !== undefined) fail('--password takes no value; mada asks for the password instead.');
+        opts.password = true;
+        break;
+      case '--remove-password': opts.removePassword = flag(); break;
+      case '--no-password': opts.noPassword = flag(); break;
       case '--sidebar-labels': {
         const mode = takeValue();
         if (!site.SIDEBAR_LABELS.includes(mode)) fail(`--sidebar-labels must be ${site.SIDEBAR_LABELS.join(' or ')}.`);
@@ -110,9 +126,15 @@ function parseArgs(argv) {
         positional.push(arg);
     }
   }
-  if (positional[0] === 'build' || positional[0] === 'password') opts.command = positional.shift();
-  if (opts.remove && opts.command !== 'password') fail('--remove belongs to "mada password".');
-  if (opts.noPassword && opts.command !== 'build') fail('--no-password belongs to "mada build".');
+  if (positional[0] === 'build') opts.command = positional.shift();
+  if ([opts.password, opts.removePassword, opts.noPassword].filter(Boolean).length > 1) {
+    fail('use only one of --password, --remove-password and --no-password.');
+  }
+  if (opts.password && opts.command === 'build') {
+    fail('--password protects a served site; a static site cannot check a password. See mada --help.');
+  }
+  // --no-password: this run behaves as if mada.json had no password.
+  if (opts.noPassword) opts.overrides.password = undefined;
   if (positional.length > 1) fail(`expected one folder, got: ${positional.join(' ')}`);
   if (positional[0]) opts.folder = positional[0];
 
@@ -139,7 +161,7 @@ function readSettingsOrExit(root, overrides) {
   return settings;
 }
 
-const PASSWORD_NOT_HASH = '"password" in mada.json is not a hash made by mada. Set it with: mada password';
+const PASSWORD_NOT_HASH = '"password" in mada.json is not a hash made by mada. Set it with: mada <folder> --password';
 
 /* ---------- Serve ---------- */
 
@@ -303,6 +325,7 @@ function serve(opts) {
         console.log('  proxy) when the site is reachable from other machines.');
       }
     }
+    if (opts.noPassword) console.log('  Not password protected this time: --no-password was given.');
     console.log('  Press Ctrl+C to stop.\n');
     if (opts.open) openBrowser(urls[0]);
   });
@@ -341,7 +364,7 @@ function build(opts) {
   const settings = readSettingsOrExit(root, opts.overrides);
   // A static host serves every file to anyone who asks; it cannot check a password. Building would
   // silently hand out what the password was meant to guard, so it takes an explicit --no-password.
-  if (settings.password && !opts.noPassword) {
+  if (settings.password) {
     fail('mada.json sets a password, but a static site cannot check one: anyone with the address could read every page.\n'
       + '  Serve the folder with mada instead, or add --no-password to build an unprotected copy.');
   }
@@ -378,7 +401,7 @@ function build(opts) {
   console.log(`\n  Built ${out}`);
   console.log(`  ${count(scan.pageCount, 'page')}, ${count(files, 'file')} copied, languages ${scan.langs.join(', ')}`);
   console.log(`  ${indexingNote(settings)}`);
-  if (settings.password) console.log('  Not password protected: --no-password was given.');
+  if (opts.noPassword) console.log('  Not password protected: --no-password was given.');
   console.log('  Upload the folder to any static host; the site must be served over http(s), not opened as a file.\n');
 }
 
@@ -458,33 +481,38 @@ function withPassword(source, settings, hash) {
   return JSON.stringify(next, null, 2) + '\n';
 }
 
-async function setPassword(opts) {
+/* --password and --remove-password: change the password saved in mada.json, before serving or building. */
+async function savePassword(opts) {
   const root = resolveRoot(opts.folder);
   const file = path.join(root, site.SETTINGS_FILE);
   let settings;
   try { settings = site.loadSettings(root); } catch (err) { fail(`${err.message} (in ${root}). Fix it first.`); }
   const source = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 
-  if (opts.remove) {
-    if (settings.password === undefined) return console.log(`\n  ${root} has no password.\n`);
+  if (opts.removePassword) {
+    if (settings.password === undefined) return console.log(`\n  ${root} has no saved password.`);
     fs.writeFileSync(file, withPassword(source, settings, null));
-    console.log(`\n  Password removed from ${file}.\n  The site opens without signing in.\n`);
+    console.log(`\n  Password removed from ${file}. The site opens without signing in.`);
     return;
   }
 
   console.log(`\n  Set a password for ${root}\n`);
   const hash = await auth.hashPassword(await readNewPassword());
   fs.writeFileSync(file, withPassword(source, settings, hash));
-  console.log(`\n  Password set. ${file} keeps only a scrypt hash of it, never the password itself.`);
-  console.log('  Readers sign in before they see the site. A running mada applies it on the next request');
-  console.log('  and signs out everyone who signed in with an earlier password.\n');
+  console.log(`\n  Password saved. ${file} keeps only a scrypt hash of it, never the password itself.`);
+  console.log('  Later runs stay protected until --remove-password. Another mada already serving this folder');
+  console.log('  applies it on the next request and signs out everyone who signed in with an earlier password.');
 }
 
 /* ---------- Main ---------- */
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 
-const opts = parseArgs(process.argv.slice(2));
-if (opts.command === 'build') build(opts);
-else if (opts.command === 'password') setPassword(opts).catch((err) => fail(err.message));
-else serve(opts);
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.password || opts.removePassword) await savePassword(opts);
+  if (opts.command === 'build') build(opts);
+  else serve(opts);
+}
+
+main().catch((err) => fail(err.message));

@@ -66,7 +66,7 @@ function normalizeConfig(cfg) {
     labels: cfg.labels || {},
     indexing: cfg.indexing === true,
     liveReload: cfg.liveReload === true, // set by `mada` while serving; never in a static build
-    protected: cfg.protected === true, // the site has a password (mada password)
+    protected: cfg.protected === true, // the site has a password (mada --password)
     buildId: '',
   };
 }

@@ -26,7 +26,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Mobile:** the sidebar becomes a drawer, and every control has a touch-sized target.
 - **Privacy:** search engines are asked to stay away unless you add `--publish`. See [Search Engines](#search-engines).
 - **Live reload:** while mada serves a folder, open pages notice when a file changes and offer a refresh.
-- **Password:** `mada password` puts the site behind a password, storing only a scrypt hash of it. See [Password Protection](#password-protection).
+- **Password:** `--password` puts the site behind a password, storing only a scrypt hash of it. See [Password Protection](#password-protection).
 
 ### What mada serves
 
@@ -194,8 +194,9 @@ Open the address in a browser. Add more `.md` files and folders, and the page sh
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
 | `--out <dir>` | no | `dist` | The output folder for `mada build`. |
-| `--remove` | no | off | With `mada password`: remove the password. |
-| `--no-password` | no | off | With `mada build` of a password-protected folder: build an unprotected copy anyway. See [Password Protection](#password-protection). |
+| `--password` | no | off | Ask for a password (typing is hidden), save its hash in `mada.json` and require it to open the site. Later runs stay protected. See [Password Protection](#password-protection). |
+| `--remove-password` | no | off | Remove the saved password from `mada.json`. |
+| `--no-password` | no | off | Ignore the saved password for this run only, when serving or building. |
 | `--publish` | no | off | Let search engines index the site. Without it, they are asked not to. Works with `mada` and `mada build`. See [Search Engines](#search-engines). |
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
@@ -212,8 +213,8 @@ mada . --host 0.0.0.0 --open    # share it on the local network and open the bro
 mada build docs --out site      # write ./docs as a static site to ./site
 mada . --sidebar-labels filename  # label the sidebar with file and folder names
 mada build docs --publish       # a static site that search engines may index
-mada password docs              # require a password to open ./docs
-mada password docs --remove     # open it again without one
+mada docs --password            # ask for a password, then serve ./docs behind it
+mada docs --remove-password     # remove the password, then serve ./docs openly
 ```
 
 ### Build a static site
@@ -269,7 +270,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `indexing` | `false` | `true` lets search engines index the site, like `--publish`. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |
-| `password` | none | Written by `mada password`: a hash, never the password. Don't edit it by hand. |
+| `password` | none | Written by `--password`: a hash, never the password. Don't edit it by hand. |
 
 Each setting is explained with examples in [SCHEMA.md](SCHEMA.md#the-settings-file-madajson).
 
@@ -317,10 +318,10 @@ The page itself stays reachable by crawlers on purpose: they must load it to see
 
 ## Password Protection
 
-Put a site behind a password with `mada password`:
+Put a site behind a password with `--password`:
 
 ```bash
-mada password docs
+mada docs --password
 ```
 
 ```text
@@ -329,23 +330,25 @@ mada password docs
   New password:
   Repeat it:
 
-  Password set. /home/you/docs/mada.json keeps only a scrypt hash of it, never the password itself.
+  Password saved. /home/you/docs/mada.json keeps only a scrypt hash of it, never the password itself.
 ```
 
-What you type is not shown, and the password needs at least 8 characters. From then on, `mada docs` shows a sign-in page before anything else. Only that page and `robots.txt` are served to a reader who hasn't signed in.
+What you type is not shown, and the password needs at least 8 characters. mada then starts serving, and every later `mada docs` stays protected too: readers see a sign-in page before anything else.
+
+`--password` takes no value on purpose. `--password secret` would leave the password in your shell history and in the list of running processes. Only that page and `robots.txt` are served to a reader who hasn't signed in.
 
 | Topic | How it works |
 | --- | --- |
 | Storage | `mada.json` gets a line such as `"password": "scrypt$17$8$1$…"`. That is a scrypt hash with a random salt, using the parameters OWASP recommends. The password itself is never stored, and the hash is never sent to the browser. |
 | Signing in | A reader enters the password once and stays signed in for 12 hours in that browser. **Sign out** in Preferences ends it sooner. |
 | Wrong guesses | After 10 wrong passwords from one address within 15 minutes, that address must wait until the 15 minutes are up. Each check also takes a fraction of a second on purpose, which slows guessing further. |
-| Changing it | Run `mada password docs` again. A running mada uses the new password on the next request and signs everyone out. |
-| Removing it | Run `mada password docs --remove`. |
-| Scripts | Without a terminal, mada reads the first line of its input: `echo "$DOCS_PASSWORD" \| mada password docs`. |
+| Changing it | Run `mada docs --password` again. A running mada uses the new password on the next request and signs everyone out. |
+| Removing it | Run `mada docs --remove-password`. To serve or build openly just once, keeping the password saved, use `--no-password`. |
+| Scripts | Without a terminal, mada reads the first line of its input: `echo "$DOCS_PASSWORD" \| mada docs --password`. |
 
 **Use HTTPS beyond this computer.** Over plain HTTP, the password and the sign-in cookie cross the network unencrypted, and anyone on the same network can read them. On `127.0.0.1` this doesn't matter. When other machines can reach the site, put mada behind a reverse proxy with HTTPS, such as Caddy or nginx. mada marks the cookie `Secure` when the proxy reports HTTPS (`X-Forwarded-Proto: https`).
 
-**Static sites cannot be protected.** A static host hands every file to anyone who asks, so it has no way to check a password. `mada build` therefore refuses a folder with a password. To build an unprotected copy on purpose, add `--no-password`.
+**Static sites cannot be protected.** A static host hands every file to anyone who asks, so it has no way to check a password. `mada build` therefore refuses a folder with a password, and `mada build --password` is refused too. To build an unprotected copy on purpose, add `--no-password`.
 
 **Committing `mada.json`.** The hash is built to be safe to store, but anyone who has it can try passwords against it offline. If `mada.json` goes into a public repository, use a long password, such as four or more random words.
 
@@ -441,7 +444,7 @@ npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/r
 
 **Cause:** mada keeps only a hash, so the password can't be recovered.
 
-**Solution:** set a new one with `mada password <folder>`. Anyone with access to the folder can do this, which is why the folder itself must stay private.
+**Solution:** set a new one with `mada <folder> --password`. Anyone with access to the folder can do this, which is why the folder itself must stay private.
 
 ### The sign-in page says there were too many wrong passwords
 
@@ -453,7 +456,7 @@ npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/r
 
 **Cause:** `password` in `mada.json` was typed by hand, or the hash was damaged. mada refuses to start, rather than serve the site unprotected.
 
-**Solution:** run `mada password <folder>` to set it properly, or `mada password <folder> --remove`.
+**Solution:** run `mada <folder> --password` to set it properly, or `mada <folder> --remove-password`.
 
 ### `mada: mada.json sets a password, but a static site cannot check one`
 
