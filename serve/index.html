@@ -179,23 +179,22 @@
           </div>
         </div>
         <p class="sr-only" aria-live="polite" x-text="fontPercent"></p>
-        <div x-show="site.protected" class="-mx-1.5 mt-1.5 border-t border-line px-1.5 pt-1.5">
-          <button type="button" @click="signOut()"
-                  class="grid min-h-[44px] w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface hover:text-ink lg:min-h-9">
-            <span></span>
-            <span class="text-muted" x-html="icon('log-out', 16)"></span>
-            <span x-text="L.signOut"></span>
-          </button>
-        </div>
       </div>
 
-      <button type="button" x-ref="prefsBtn" @click="prefsOpen = !prefsOpen" :aria-expanded="prefsOpen.toString()" aria-controls="prefs-panel"
-              class="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm leading-5 transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2"
-              :class="prefsOpen ? 'bg-white/[0.08] text-white' : 'text-shell-fg'">
-        <span class="flex h-5 items-center text-shell-muted" x-html="icon('settings-2', 16)"></span>
-        <span class="min-w-0 flex-1 truncate" x-text="L.preferences"></span>
-        <span class="flex h-5 items-center text-shell-muted/60" x-html="icon('chevrons-up-down', 14)"></span>
-      </button>
+      <div class="flex items-center gap-1">
+        <button type="button" x-ref="prefsBtn" @click="prefsOpen = !prefsOpen" :aria-expanded="prefsOpen.toString()" aria-controls="prefs-panel"
+                class="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-3 text-left text-sm leading-5 transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2"
+                :class="prefsOpen ? 'bg-white/[0.08] text-white' : 'text-shell-fg'">
+          <span class="flex h-5 items-center text-shell-muted" x-html="icon('settings-2', 16)"></span>
+          <span class="min-w-0 flex-1 truncate" x-text="L.preferences"></span>
+          <span class="flex h-5 items-center text-shell-muted/60" x-html="icon('chevrons-up-down', 14)"></span>
+        </button>
+        <!-- Only on a password-protected site: signing out asks first (see the dialog below). -->
+        <button type="button" x-show="site.protected" @click="prefsOpen = false; askSignOut()"
+                :aria-label="L.signOut" :title="L.signOut" aria-haspopup="dialog"
+                class="grid size-[44px] shrink-0 place-items-center rounded-lg text-shell-muted transition-colors hover:bg-white/[0.08] hover:text-white lg:size-9"
+                x-html="icon('log-out', 16)"></button>
+      </div>
     </div>
   </aside>
 
@@ -396,6 +395,31 @@
             </div>
           </aside>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Sign-out confirmation =================
+       Rare and deliberate, so it fades and scales in; Cancel has focus, so Enter never signs out by accident. -->
+  <div x-show="signOutDialog" x-cloak class="fixed inset-0 z-[70] grid place-items-center p-4"
+       @keydown.escape.window="if (signOutDialog) closeSignOut()">
+    <div class="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" @click="closeSignOut()"
+         x-show="signOutDialog" x-transition.opacity.duration.200ms></div>
+    <div role="alertdialog" aria-modal="true" aria-labelledby="sign-out-title" aria-describedby="sign-out-body"
+         x-show="signOutDialog"
+         x-transition:enter="pop-enter" x-transition:enter-start="pop-from"
+         x-transition:leave="pop-leave" x-transition:leave-end="pop-from"
+         @keydown.tab="trapFocus($event, $el)"
+         class="relative w-full max-w-sm rounded-2xl bg-sheet p-6 text-ink shadow-2xl ring-1 ring-line">
+      <h2 id="sign-out-title" class="text-base font-semibold text-ink" x-text="L.signOutTitle"></h2>
+      <p id="sign-out-body" class="mt-2 text-sm leading-relaxed text-body" x-text="L.signOutBody.replace('{name}', site.name)"></p>
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" x-ref="signOutCancel" @click="closeSignOut()" :disabled="signingOut"
+                class="min-h-[44px] rounded-lg px-4 text-sm font-medium text-body ring-1 ring-line transition-colors hover:bg-surface hover:text-ink lg:min-h-9"
+                x-text="L.cancel"></button>
+        <button type="button" @click="signOut()" :disabled="signingOut"
+                class="min-h-[44px] rounded-lg bg-accent px-4 text-sm font-medium text-sheet transition-opacity hover:opacity-90 disabled:opacity-60 lg:min-h-9"
+                x-text="L.signOut"></button>
       </div>
     </div>
   </div>

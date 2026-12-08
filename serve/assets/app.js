@@ -88,6 +88,9 @@ const LABELS = {
     refresh: 'Muat ulang',
     dismiss: 'Tutup',
     signOut: 'Keluar',
+    signOutTitle: 'Keluar dari situs ini?',
+    signOutBody: 'Untuk membuka {name} lagi, Anda perlu memasukkan kata sandi.',
+    cancel: 'Batal',
     copyLink: 'Salin tautan',
     linkCopied: 'Tautan disalin',
     prev: 'Halaman Sebelumnya',
@@ -143,6 +146,9 @@ const LABELS = {
     refresh: 'Refresh',
     dismiss: 'Dismiss',
     signOut: 'Sign out',
+    signOutTitle: 'Sign out of this site?',
+    signOutBody: 'You will need the password to open {name} again.',
+    cancel: 'Cancel',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
     prev: 'Previous Page',
@@ -200,6 +206,7 @@ const CALLOUT_ICONS = {
 let md = null; // markdown-it instance, created in init()
 const textCache = new Map(); // `${lang}:${path}` -> Promise<{ text, usedLang }>
 const searchIndexes = new Map(); // lang -> Promise<MiniSearch>
+let signOutOpener = null; // the element that opened the sign-out confirmation
 const iconCache = new Map(); // `${name}:${size}:${stroke}` -> SVG markup
 
 /* ---------- Helpers ---------- */
@@ -380,6 +387,8 @@ function app() {
     loadSeq: 0,
     copied: false,
     toast: '',
+    signOutDialog: false, // the sign-out confirmation is open
+    signingOut: false,
     folderChanged: false, // mada reported a change in the folder; the page offers a refresh
     activeIds: [],
     thumb: { top: 0, height: 0 },
@@ -977,7 +986,27 @@ function app() {
       });
     },
     refresh() { location.reload(); },
+    askSignOut() {
+      signOutOpener = document.activeElement; // focus goes back there on Cancel
+      this.signOutDialog = true;
+      this.$nextTick(() => this.$refs.signOutCancel.focus());
+    },
+    closeSignOut() {
+      if (this.signingOut) return;
+      this.signOutDialog = false;
+      this.$nextTick(() => signOutOpener?.focus());
+    },
+    /* Keeps Tab inside a modal dialog: from the last control back to the first, and the other way. */
+    trapFocus(e, dialog) {
+      const items = [...dialog.querySelectorAll('button:not([disabled]), a[href], input')];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    },
     async signOut() {
+      this.signingOut = true;
       // same-origin referrer policy: the page's no-referrer would send Origin: null, which mada refuses
       try { await fetch(LOGOUT_URL, { method: 'POST', referrerPolicy: 'same-origin' }); } catch (e) {}
       location.reload(); // the server answers with the sign-in page
@@ -1062,6 +1091,7 @@ function app() {
 
     /* ---------- search ---------- */
     onGlobalKey(e) {
+      if (this.signOutDialog) return; // the confirmation handles its own keys
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
