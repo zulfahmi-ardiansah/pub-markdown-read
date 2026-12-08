@@ -342,7 +342,7 @@
                   <span x-text="notTranslatedText()"></span>
                 </div>
 
-                <article x-ref="article" class="doc mt-8" x-html="page.html" @click="onArticleClick($event)"></article>
+                <article x-ref="article" class="doc mt-8" x-html="page.html" @click="onArticleClick($event)" @keydown="onArticleKey($event)"></article>
 
                 <nav class="pager mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2" x-show="prevPage || nextPage" :aria-label="L.pageNav">
                   <div>
@@ -396,6 +396,41 @@
           </aside>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= Image lightbox =================
+       Opens from an image in the page. Zoom with the buttons, the wheel or + - 0; drag to move an enlarged image. -->
+  <div x-show="lightbox.open" x-cloak class="fixed inset-0 z-[80]" role="dialog" aria-modal="true"
+       :aria-label="lightbox.alt || L.enlargeImage"
+       @keydown.window="onLightboxKey($event)" @keydown.tab="trapFocus($event, $el)">
+    <div class="absolute inset-0 bg-slate-950/85" x-show="lightbox.open" x-transition.opacity.duration.200ms></div>
+    <div x-ref="lightboxStage" class="absolute inset-0 flex items-center justify-center overflow-hidden px-6 pb-10 pt-16"
+         @click.self="closeLightbox()" @wheel.prevent="zoomLightbox($event.deltaY < 0 ? 1.2 : 1 / 1.2, $event.clientX, $event.clientY)">
+      <div x-show="lightbox.open" class="flex items-center justify-center"
+           x-transition:enter="pop-enter" x-transition:enter-start="pop-from"
+           x-transition:leave="pop-leave" x-transition:leave-end="pop-from">
+        <img :src="lightbox.src" :alt="lightbox.alt" draggable="false"
+             class="lightbox-img h-[calc(100vh-6.5rem)] w-[calc(100vw-3rem)] select-none object-contain"
+             :class="{ 'is-dragging': lightbox.dragging, 'cursor-zoom-in': lightbox.scale <= 1, 'cursor-grab': lightbox.scale > 1 && !lightbox.dragging, 'cursor-grabbing': lightbox.dragging }"
+             :style="lightboxStyle"
+             @click="onLightboxImageClick($event)"
+             @pointerdown="onLightboxPointerDown($event)" @pointermove="onLightboxPointerMove($event)"
+             @pointerup="onLightboxPointerUp()" @pointercancel="onLightboxPointerUp()">
+      </div>
+    </div>
+    <p x-show="lightbox.alt" class="pointer-events-none absolute inset-x-0 bottom-3 truncate px-6 text-center text-sm text-white/75" x-text="lightbox.alt"></p>
+    <div class="absolute right-3 top-3 flex items-center gap-1 rounded-xl bg-slate-950/60 p-1 text-white/80 ring-1 ring-white/10 backdrop-blur">
+      <button type="button" @click="zoomLightbox(1 / 1.25)" :aria-label="L.zoomOut" :title="L.zoomOut"
+              class="grid size-[44px] place-items-center rounded-lg transition-colors hover:bg-white/10 hover:text-white lg:size-9" x-html="icon('minus', 18)"></button>
+      <span class="min-w-14 text-center text-sm font-medium tabular-nums" aria-live="polite" x-text="lightboxPercent"></span>
+      <button type="button" @click="zoomLightbox(1.25)" :aria-label="L.zoomIn" :title="L.zoomIn"
+              class="grid size-[44px] place-items-center rounded-lg transition-colors hover:bg-white/10 hover:text-white lg:size-9" x-html="icon('plus', 18)"></button>
+      <button type="button" @click="resetLightbox()" :aria-label="L.zoomReset" :title="L.zoomReset"
+              class="grid size-[44px] place-items-center rounded-lg transition-colors hover:bg-white/10 hover:text-white lg:size-9" x-html="icon('rotate-ccw', 17)"></button>
+      <span class="mx-1 h-5 w-px bg-white/15" aria-hidden="true"></span>
+      <button type="button" x-ref="lightboxClose" @click="closeLightbox()" :aria-label="L.close" :title="L.close"
+              class="grid size-[44px] place-items-center rounded-lg transition-colors hover:bg-white/10 hover:text-white lg:size-9" x-html="icon('x', 18)"></button>
     </div>
   </div>
 

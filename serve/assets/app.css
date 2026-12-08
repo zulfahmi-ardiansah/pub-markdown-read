@@ -222,6 +222,16 @@ html { scroll-behavior: smooth; }
   border: 1px solid var(--border);
   margin: 2em 0;
 }
+/* Images that open in the lightbox. */
+.doc img[data-zoom] { cursor: zoom-in; }
+.doc img[data-zoom]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Lightbox zoom follows the buttons and the wheel smoothly; a drag follows the pointer directly. */
+.lightbox-img {
+  transition: transform 200ms var(--ease-out);
+  touch-action: none;
+}
+.lightbox-img.is-dragging { transition: none; }
 .doc blockquote {
   border-left: .25rem solid var(--border);
   padding-left: 1em;
@@ -467,5 +477,6 @@ mark.hit {
   .pop-from,
   .toast-from { transform: none; }
   .toc-thumb { transition-property: opacity; }
+  .lightbox-img { transition: none; }
   .animate-pulse { animation: none; }
 }

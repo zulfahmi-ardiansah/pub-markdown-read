@@ -88,6 +88,11 @@ const LABELS = {
     refresh: 'Muat ulang',
     dismiss: 'Tutup',
     signOut: 'Keluar',
+    enlargeImage: 'Perbesar gambar',
+    zoomIn: 'Perbesar',
+    zoomOut: 'Perkecil',
+    zoomReset: 'Ukuran semula',
+    close: 'Tutup',
     signOutTitle: 'Keluar dari situs ini?',
     signOutBody: 'Untuk membuka {name} lagi, Anda perlu memasukkan kata sandi.',
     cancel: 'Batal',
@@ -146,6 +151,11 @@ const LABELS = {
     refresh: 'Refresh',
     dismiss: 'Dismiss',
     signOut: 'Sign out',
+    enlargeImage: 'Enlarge image',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    zoomReset: 'Reset zoom',
+    close: 'Close',
     signOutTitle: 'Sign out of this site?',
     signOutBody: 'You will need the password to open {name} again.',
     cancel: 'Cancel',
@@ -207,6 +217,10 @@ let md = null; // markdown-it instance, created in init()
 const textCache = new Map(); // `${lang}:${path}` -> Promise<{ text, usedLang }>
 const searchIndexes = new Map(); // lang -> Promise<MiniSearch>
 let signOutOpener = null; // the element that opened the sign-out confirmation
+let lightboxOpener = null; // the page image the lightbox shows, which gets focus back on close
+let lightboxDrag = null; // { startX, startY, x, y } while an enlarged image is dragged
+const LIGHTBOX_MIN = 0.25;
+const LIGHTBOX_MAX = 8;
 const iconCache = new Map(); // `${name}:${size}:${stroke}` -> SVG markup
 
 /* ---------- Helpers ---------- */
@@ -387,6 +401,7 @@ function app() {
     loadSeq: 0,
     copied: false,
     toast: '',
+    lightbox: { open: false, src: '', alt: '', natural: null, scale: 1, x: 0, y: 0, dragging: false },
     signOutDialog: false, // the sign-out confirmation is open
     signingOut: false,
     folderChanged: false, // mada reported a change in the folder; the page offers a refresh
@@ -398,7 +413,10 @@ function app() {
 
     /* ---------- setup ---------- */
     async init() {
-      window.addEventListener('hashchange', () => this.onRoute());
+      window.addEventListener('hashchange', () => {
+        if (this.lightbox.open) this.closeLightbox(); // Back while an image is open: show the page it belongs to
+        this.onRoute();
+      });
       window.addEventListener('scroll', () => this.queueSpy(), { passive: true });
       this.$refs.sheet.addEventListener('scroll', () => this.queueSpy(), { passive: true });
       window.addEventListener('resize', () => this.queueSpy(), { passive: true });
@@ -942,6 +960,13 @@ function app() {
         const src = img.getAttribute('src');
         if (!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(src)) img.src = docsRoot + encodePath(resolveDocPath(dir, src));
         img.loading = 'lazy';
+        // An image that is not a link opens in the lightbox (see onArticleClick).
+        if (!img.closest('a')) {
+          img.dataset.zoom = '';
+          img.tabIndex = 0;
+          img.setAttribute('aria-haspopup', 'dialog');
+          img.title = this.L.enlargeImage;
+        }
       });
 
       root.querySelectorAll('table').forEach((table) => {
@@ -964,6 +989,7 @@ function app() {
       this._copiedTimer = setTimeout(() => (this.copied = false), 2000);
     },
     async onArticleClick(e) {
+      if (e.target.matches('img[data-zoom]')) { this.openLightbox(e.target); return; }
       const a = e.target.closest('a.heading-anchor');
       if (!a) return;
       e.preventDefault();
@@ -986,6 +1012,79 @@ function app() {
       });
     },
     refresh() { location.reload(); },
+    onArticleKey(e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('img[data-zoom]')) {
+        e.preventDefault();
+        this.openLightbox(e.target);
+      }
+    },
+
+    /* ---------- lightbox ---------- */
+    openLightbox(img) {
+      lightboxOpener = img;
+      // A photo or screenshot is never enlarged past its own pixels; an SVG has no fixed size, so it fills the screen.
+      const svg = /\.svg(?:[?#]|$)/i.test(img.currentSrc || img.src);
+      const natural = !svg && img.naturalWidth ? { w: img.naturalWidth, h: img.naturalHeight } : null;
+      Object.assign(this.lightbox, { open: true, src: img.currentSrc || img.src, alt: img.alt || '', natural, scale: 1, x: 0, y: 0, dragging: false });
+      this.$nextTick(() => this.$refs.lightboxClose.focus());
+    },
+    closeLightbox() {
+      this.lightbox.open = false;
+      lightboxDrag = null;
+      const img = lightboxOpener;
+      lightboxOpener = null;
+      this.$nextTick(() => img?.focus({ preventScroll: true }));
+    },
+    get lightboxPercent() { return Math.round(this.lightbox.scale * 100) + '%'; },
+    get lightboxStyle() {
+      const { x, y, scale, natural } = this.lightbox;
+      const style = { transform: `translate(${x}px, ${y}px) scale(${scale})` };
+      if (natural) Object.assign(style, { maxWidth: natural.w + 'px', maxHeight: natural.h + 'px' });
+      return style;
+    },
+    /* Zooms by a factor, keeping the point under the pointer (or the centre) in place. */
+    zoomLightbox(factor, clientX, clientY) {
+      const lb = this.lightbox;
+      const next = Math.min(LIGHTBOX_MAX, Math.max(LIGHTBOX_MIN, lb.scale * factor));
+      if (next === lb.scale) return;
+      if (next <= 1) {
+        Object.assign(lb, { scale: next, x: 0, y: 0 });
+        return;
+      }
+      const stage = this.$refs.lightboxStage.getBoundingClientRect();
+      const qx = clientX === undefined ? 0 : clientX - (stage.left + stage.width / 2);
+      const qy = clientY === undefined ? 0 : clientY - (stage.top + stage.height / 2);
+      const k = next / lb.scale;
+      Object.assign(lb, { scale: next, x: qx - k * (qx - lb.x), y: qy - k * (qy - lb.y) });
+    },
+    resetLightbox() { Object.assign(this.lightbox, { scale: 1, x: 0, y: 0 }); },
+    onLightboxKey(e) {
+      if (!this.lightbox.open) return;
+      if (e.key === 'Escape') { e.preventDefault(); this.closeLightbox(); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); this.zoomLightbox(1.25); }
+      else if (e.key === '-') { e.preventDefault(); this.zoomLightbox(1 / 1.25); }
+      else if (e.key === '0') { e.preventDefault(); this.resetLightbox(); }
+    },
+    onLightboxImageClick(e) {
+      if (this.lightbox.scale === 1) this.zoomLightbox(2, e.clientX, e.clientY);
+    },
+    onLightboxPointerDown(e) {
+      if (this.lightbox.scale <= 1 || e.button !== 0) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      lightboxDrag = { startX: e.clientX, startY: e.clientY, x: this.lightbox.x, y: this.lightbox.y };
+      this.lightbox.dragging = true;
+    },
+    onLightboxPointerMove(e) {
+      if (!lightboxDrag) return;
+      this.lightbox.x = lightboxDrag.x + e.clientX - lightboxDrag.startX;
+      this.lightbox.y = lightboxDrag.y + e.clientY - lightboxDrag.startY;
+    },
+    onLightboxPointerUp() {
+      lightboxDrag = null;
+      this.lightbox.dragging = false;
+    },
+
     askSignOut() {
       signOutOpener = document.activeElement; // focus goes back there on Cancel
       this.signOutDialog = true;
@@ -1091,7 +1190,7 @@ function app() {
 
     /* ---------- search ---------- */
     onGlobalKey(e) {
-      if (this.signOutDialog) return; // the confirmation handles its own keys
+      if (this.signOutDialog || this.lightbox.open) return; // dialogs handle their own keys
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
