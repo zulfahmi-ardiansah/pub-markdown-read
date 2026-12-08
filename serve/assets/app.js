@@ -20,6 +20,7 @@ const CONFIG_URL = 'config.json';
 const MANIFEST_URL = 'docs.json';
 /* mada's change notifications (lib/live.js), relative so a site behind a path prefix still finds them. */
 const LIVE_URL = '__mada/events';
+const LOGOUT_URL = '__mada/logout';
 const STORE = {
   theme: 'mdserve.theme',
   lang: 'mdserve.lang',
@@ -65,6 +66,7 @@ function normalizeConfig(cfg) {
     labels: cfg.labels || {},
     indexing: cfg.indexing === true,
     liveReload: cfg.liveReload === true, // set by `mada` while serving; never in a static build
+    protected: cfg.protected === true, // the site has a password (mada password)
     buildId: '',
   };
 }
@@ -85,6 +87,7 @@ const LABELS = {
     folderChanged: 'Isi folder dokumentasi berubah.',
     refresh: 'Muat ulang',
     dismiss: 'Tutup',
+    signOut: 'Keluar',
     copyLink: 'Salin tautan',
     linkCopied: 'Tautan disalin',
     prev: 'Halaman Sebelumnya',
@@ -139,6 +142,7 @@ const LABELS = {
     folderChanged: 'The docs folder has changed.',
     refresh: 'Refresh',
     dismiss: 'Dismiss',
+    signOut: 'Sign out',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
     prev: 'Previous Page',
@@ -289,6 +293,13 @@ function icon(name, size = 16, strokeWidth = 1.75) {
   return svg;
 }
 
+/* The session ended (it expired, or the password changed): reload, and the server shows the sign-in page.
+   Never settles, so nothing renders an error in the moment before the page goes. */
+function signInAgain() {
+  location.reload();
+  return new Promise(() => {});
+}
+
 /* Copy to the clipboard; falls back to execCommand where the Clipboard API is unavailable (plain http). */
 async function copyText(text) {
   try {
@@ -411,6 +422,7 @@ function app() {
       const getJson = async (url) => {
         let res;
         try { res = await fetch(url, { cache: 'no-store' }); } catch (e) { throw new Error(`${url}: ${e.message}`); }
+        if (res.status === 401) return signInAgain();
         if (!res.ok) {
           // mada answers a broken mada.json with the parse error as text; show it.
           const detail = res.status === 500 ? (await res.text().catch(() => '')).slice(0, 300) : '';
@@ -745,6 +757,7 @@ function app() {
         const p = (async () => {
           for (const l of candidates) {
             const res = await fetch(this.fileUrl(path, l));
+            if (res.status === 401) return signInAgain();
             if (res.ok) return { text: await res.text(), usedLang: l };
           }
           throw new Error('not-found');
@@ -959,6 +972,11 @@ function app() {
       });
     },
     refresh() { location.reload(); },
+    async signOut() {
+      // same-origin referrer policy: the page's no-referrer would send Origin: null, which mada refuses
+      try { await fetch(LOGOUT_URL, { method: 'POST', referrerPolicy: 'same-origin' }); } catch (e) {}
+      location.reload(); // the server answers with the sign-in page
+    },
     showToast(msg) {
       this.toast = msg;
       clearTimeout(this._toastTimer);

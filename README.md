@@ -26,6 +26,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Mobile:** the sidebar becomes a drawer, and every control has a touch-sized target.
 - **Privacy:** search engines are asked to stay away unless you add `--publish`. See [Search Engines](#search-engines).
 - **Live reload:** while mada serves a folder, open pages notice when a file changes and offer a refresh.
+- **Password:** `mada password` puts the site behind a password, storing only a scrypt hash of it. See [Password Protection](#password-protection).
 
 ### What mada serves
 
@@ -34,6 +35,7 @@ mada is meant to be pointed at a folder and left running, so it is strict about 
 - Only Markdown files and media (images, PDF, audio and video) from the folder are served.
 - Hidden files such as `.env`, the `mada.json` settings file, `node_modules` and anything outside the folder are never served, however the URL is written.
 - By default it listens on this computer only. Other devices can reach it only after you add `--host 0.0.0.0`.
+- With a password set, a reader who hasn't signed in gets only the sign-in page and `robots.txt`.
 - Page content is cleaned before it is shown. Scripts, style blocks and form fields in Markdown are removed.
 
 ---
@@ -192,6 +194,8 @@ Open the address in a browser. Add more `.md` files and folders, and the page sh
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
 | `--out <dir>` | no | `dist` | The output folder for `mada build`. |
+| `--remove` | no | off | With `mada password`: remove the password. |
+| `--no-password` | no | off | With `mada build` of a password-protected folder: build an unprotected copy anyway. See [Password Protection](#password-protection). |
 | `--publish` | no | off | Let search engines index the site. Without it, they are asked not to. Works with `mada` and `mada build`. See [Search Engines](#search-engines). |
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
@@ -208,6 +212,8 @@ mada . --host 0.0.0.0 --open    # share it on the local network and open the bro
 mada build docs --out site      # write ./docs as a static site to ./site
 mada . --sidebar-labels filename  # label the sidebar with file and folder names
 mada build docs --publish       # a static site that search engines may index
+mada password docs              # require a password to open ./docs
+mada password docs --remove     # open it again without one
 ```
 
 ### Build a static site
@@ -263,6 +269,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `indexing` | `false` | `true` lets search engines index the site, like `--publish`. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |
+| `password` | none | Written by `mada password`: a hash, never the password. Don't edit it by hand. |
 
 Each setting is explained with examples in [SCHEMA.md](SCHEMA.md#the-settings-file-madajson).
 
@@ -306,7 +313,41 @@ mada build docs --out dist --publish
 
 `"indexing": true` in `mada.json` does the same for every run. The startup message always says which way the site is set.
 
-The page itself stays reachable by crawlers on purpose: they must load it to see the noindex tag. This keeps a site out of search results, but it does not make it private. For private documents, put the site behind a login, a VPN or a reverse proxy with access control.
+The page itself stays reachable by crawlers on purpose: they must load it to see the noindex tag. This keeps a site out of search results, but it does not make it private. For private documents, set a password (see [Password Protection](#password-protection)), or put the site behind a VPN or a reverse proxy with access control.
+
+## Password Protection
+
+Put a site behind a password with `mada password`:
+
+```bash
+mada password docs
+```
+
+```text
+  Set a password for /home/you/docs
+
+  New password:
+  Repeat it:
+
+  Password set. /home/you/docs/mada.json keeps only a scrypt hash of it, never the password itself.
+```
+
+What you type is not shown, and the password needs at least 8 characters. From then on, `mada docs` shows a sign-in page before anything else. Only that page and `robots.txt` are served to a reader who hasn't signed in.
+
+| Topic | How it works |
+| --- | --- |
+| Storage | `mada.json` gets a line such as `"password": "scrypt$17$8$1$…"`. That is a scrypt hash with a random salt, using the parameters OWASP recommends. The password itself is never stored, and the hash is never sent to the browser. |
+| Signing in | A reader enters the password once and stays signed in for 12 hours in that browser. **Sign out** in Preferences ends it sooner. |
+| Wrong guesses | After 10 wrong passwords from one address within 15 minutes, that address must wait until the 15 minutes are up. Each check also takes a fraction of a second on purpose, which slows guessing further. |
+| Changing it | Run `mada password docs` again. A running mada uses the new password on the next request and signs everyone out. |
+| Removing it | Run `mada password docs --remove`. |
+| Scripts | Without a terminal, mada reads the first line of its input: `echo "$DOCS_PASSWORD" \| mada password docs`. |
+
+**Use HTTPS beyond this computer.** Over plain HTTP, the password and the sign-in cookie cross the network unencrypted, and anyone on the same network can read them. On `127.0.0.1` this doesn't matter. When other machines can reach the site, put mada behind a reverse proxy with HTTPS, such as Caddy or nginx. mada marks the cookie `Secure` when the proxy reports HTTPS (`X-Forwarded-Proto: https`).
+
+**Static sites cannot be protected.** A static host hands every file to anyone who asks, so it has no way to check a password. `mada build` therefore refuses a folder with a password. To build an unprotected copy on purpose, add `--no-password`.
+
+**Committing `mada.json`.** The hash is built to be safe to store, but anyone who has it can try passwords against it offline. If `mada.json` goes into a public repository, use a long password, such as four or more random words.
 
 ---
 
@@ -317,7 +358,8 @@ The page itself stays reachable by crawlers on purpose: they must load it to see
 │   └── mada.js           the command: arguments, HTTP server and static build
 ├── lib/
 │   ├── site.js           folder scan, mada.json settings and the rules for which files are served
-│   └── live.js           watches the folder and tells open pages when it changes
+│   ├── live.js           watches the folder and tells open pages when it changes
+│   └── auth.js           password hashing, sign-in sessions and the sign-in page
 ├── serve/
 │   ├── index.html        the viewer page
 │   └── assets/           its CSS (app.css) and JavaScript (app.js, boot.js)
@@ -336,6 +378,7 @@ The page itself stays reachable by crawlers on purpose: they must load it to see
 - **Refresh is offered, not automatic.** When the folder changes, open pages show a notice and you choose when to refresh. A static site from `mada build` has no server to ask, so it shows no notice.
 - **Live reload needs a folder watcher.** It works on Windows and macOS, and on Linux with Node.js 20 or newer. Where it is not available, mada says so at start and you refresh by hand.
 - **Plain HTTP only.** For HTTPS, put mada behind a reverse proxy such as Caddy or nginx, or use `mada build` with a static host.
+- **One shared password.** There are no user accounts: everyone signs in with the same password. Sessions live in memory, so restarting mada signs everyone out.
 - **Simple front matter.** Only `key: value` lines are read. Lists and nested YAML are not supported.
 - **Two built-in interface languages.** The interface text exists in Indonesian and English. Pages can be in any language, but for others the buttons and menus stay in English unless you translate them with `labels`.
 - **Search starts on first use.** The search index is built in the browser the first time someone searches, by loading every page. On sites with hundreds of pages, the first search takes a moment.
@@ -393,6 +436,30 @@ npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/r
 **Cause:** `index.html` was opened directly from the disk.
 
 **Solution:** serve the folder over HTTP: upload it to a host, or run any static server inside it, for example `npx serve dist`.
+
+### I forgot the password
+
+**Cause:** mada keeps only a hash, so the password can't be recovered.
+
+**Solution:** set a new one with `mada password <folder>`. Anyone with access to the folder can do this, which is why the folder itself must stay private.
+
+### The sign-in page says there were too many wrong passwords
+
+**Cause:** 10 wrong passwords came from this address within 15 minutes.
+
+**Solution:** wait until the time shown on the page has passed, or restart mada, which clears the count.
+
+### `mada: "password" in mada.json is not a hash made by mada`
+
+**Cause:** `password` in `mada.json` was typed by hand, or the hash was damaged. mada refuses to start, rather than serve the site unprotected.
+
+**Solution:** run `mada password <folder>` to set it properly, or `mada password <folder> --remove`.
+
+### `mada: mada.json sets a password, but a static site cannot check one`
+
+**Cause:** `mada build` was run on a password-protected folder.
+
+**Solution:** serve the folder with `mada` instead. To build an unprotected copy on purpose, add `--no-password`.
 
 ### `mada: … is not empty and was not made by mada build`
 

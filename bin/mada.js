@@ -4,12 +4,14 @@
  *
  *   mada [folder] [--port 3000] [--host 127.0.0.1] [--open] [--publish]
  *   mada build [folder] [--out dist] [--publish]
+ *   mada password [folder] [--remove]
  *
  * The viewer (serve/) is served as is; config.json, docs.json and robots.txt are generated from the
  * folder on every request, so new or renamed pages appear on reload. While serving, the folder is
  * watched and open pages are told when it changes (lib/live.js). Only Markdown and media files of
  * the folder are reachable (see isPublicFile in lib/site.js); hidden files never are.
  * Search engines are asked to stay away unless --publish (or "indexing": true) says otherwise.
+ * With a password in mada.json, every request needs a signed-in session (lib/auth.js).
  * No dependencies: Node's own http, fs and path.
  */
 'use strict';
@@ -21,6 +23,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const site = require('../lib/site');
 const live = require('../lib/live');
+const auth = require('../lib/auth');
 const pkg = require('../package.json');
 
 const VIEWER_DIR = path.join(__dirname, '..', 'serve');
@@ -31,6 +34,8 @@ const HELP = `mada ${pkg.version}: serve a folder of Markdown as a documentation
 Usage
   mada [folder] [options]          serve the folder (default: the current folder)
   mada build [folder] [--out dir]  write a static site (default: ./dist)
+  mada password [folder]           protect the site with a password (asked for, never shown)
+  mada password [folder] --remove  remove the password
 
 Options
   -p, --port <n>    port to listen on (default: 3000)
@@ -39,6 +44,7 @@ Options
   -o, --open        open the site in the browser
       --out <dir>   output folder for "mada build"
       --publish     let search engines index the site (default: ask them not to)
+      --no-password "mada build" of a protected folder: build an unprotected copy anyway
       --sidebar-labels <title|filename>
                     sidebar text: page titles (default) or file and folder names;
                     overrides "sidebarLabels" in mada.json
@@ -53,6 +59,7 @@ Examples
   mada docs --port 80        serve ./docs on port 80
   mada build docs --out site write ./docs as a static site to ./site
   mada build docs --publish  build a site that search engines may index
+  mada password docs         ask for a password and require it to open ./docs
   mada . --sidebar-labels filename
                              serve, showing file and folder names in the sidebar`;
 
@@ -67,7 +74,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist' };
+  const opts = { command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist', remove: false, noPassword: false };
   // Settings given on the command line; they take precedence over the folder's mada.json.
   opts.overrides = {};
   const positional = [];
@@ -90,6 +97,8 @@ function parseArgs(argv) {
       case '-o': case '--open': opts.open = true; break;
       case '--out': opts.out = takeValue(); break;
       case '--publish': opts.overrides.indexing = true; break;
+      case '--remove': opts.remove = true; break;
+      case '--no-password': opts.noPassword = true; break;
       case '--sidebar-labels': {
         const mode = takeValue();
         if (!site.SIDEBAR_LABELS.includes(mode)) fail(`--sidebar-labels must be ${site.SIDEBAR_LABELS.join(' or ')}.`);
@@ -101,7 +110,9 @@ function parseArgs(argv) {
         positional.push(arg);
     }
   }
-  if (positional[0] === 'build') { opts.command = 'build'; positional.shift(); }
+  if (positional[0] === 'build' || positional[0] === 'password') opts.command = positional.shift();
+  if (opts.remove && opts.command !== 'password') fail('--remove belongs to "mada password".');
+  if (opts.noPassword && opts.command !== 'build') fail('--no-password belongs to "mada build".');
   if (positional.length > 1) fail(`expected one folder, got: ${positional.join(' ')}`);
   if (positional[0]) opts.folder = positional[0];
 
@@ -122,8 +133,13 @@ function resolveRoot(folder) {
 
 /* mada.json with the command-line settings applied on top. */
 function readSettingsOrExit(root, overrides) {
-  try { return { ...site.loadSettings(root), ...overrides }; } catch (err) { fail(`${err.message} (in ${root})`); }
+  let settings;
+  try { settings = { ...site.loadSettings(root), ...overrides }; } catch (err) { fail(`${err.message} (in ${root})`); }
+  if (settings.password !== undefined && !auth.isHash(settings.password)) fail(PASSWORD_NOT_HASH);
+  return settings;
 }
+
+const PASSWORD_NOT_HASH = '"password" in mada.json is not a hash made by mada. Set it with: mada password';
 
 /* ---------- Serve ---------- */
 
@@ -132,6 +148,8 @@ const BASE_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-cache', // always revalidate, so edits show up on reload
 };
+/* A protected site's responses may be kept by the reader's browser, never by a shared cache. */
+const PROTECTED_CACHE = 'private, no-cache';
 /* Files of the folder are data, never pages: an SVG or HTML-ish file opened directly cannot run script. */
 const CONTENT_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
 
@@ -160,12 +178,12 @@ function sendFile(req, res, file, type, headers) {
   });
 }
 
-function createHandler(root, overrides, watcher) {
+function createHandler(root, overrides, watcher, initialSettings) {
+  const gate = auth.createGate();
+  let lastGood = initialSettings; // the settings of the last mada.json that could be read
   return (req, res) => {
     const text = { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' };
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      return send(req, res, 405, 'Method not allowed', { ...text, Allow: 'GET, HEAD' });
-    }
+    const readOnly = req.method === 'GET' || req.method === 'HEAD';
     let pathname;
     try {
       pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -174,17 +192,27 @@ function createHandler(root, overrides, watcher) {
     }
 
     // Settings are re-read on every request, so edits to mada.json apply on reload. A broken file fails
-    // only config.json; everything else still loads, so the viewer can show the error on its own screen.
-    let settings = { ...overrides };
+    // only config.json, so the viewer can show the error on its own screen; everything else runs on the
+    // last settings that could be read. That keeps a password in force while its file is being edited.
+    let settings = lastGood;
     let settingsError = null;
     try {
-      settings = { ...site.loadSettings(root), ...overrides };
+      settings = lastGood = { ...site.loadSettings(root), ...overrides };
     } catch (err) {
       settingsError = err.message;
     }
-    if (settingsError && pathname === '/config.json') return send(req, res, 500, settingsError, text);
+    // A password value mada cannot check locks the site rather than opening it.
+    const hash = settings.password;
+    if (hash !== undefined && !auth.isHash(hash)) return send(req, res, 500, `mada: ${PASSWORD_NOT_HASH}`, text);
+
     const headers = { ...BASE_HEADERS };
+    if (hash) headers['Cache-Control'] = PROTECTED_CACHE;
     if (!site.isIndexed(settings)) headers['X-Robots-Tag'] = 'noindex, nofollow';
+
+    if (pathname === '/robots.txt' && readOnly) return send(req, res, 200, site.robotsTxt(settings), { ...headers, ...text });
+    if (hash && gate.intercept(req, res, pathname, { hash, settings, root, headers })) return;
+    if (!readOnly) return send(req, res, 405, 'Method not allowed', { ...text, Allow: 'GET, HEAD' });
+    if (settingsError && pathname === '/config.json') return send(req, res, 500, settingsError, text);
 
     if (pathname === '/' || pathname === '/index.html') {
       return sendFile(req, res, path.join(VIEWER_DIR, 'index.html'), site.VIEWER_TYPES['.html'], {
@@ -200,7 +228,6 @@ function createHandler(root, overrides, watcher) {
       const { manifest } = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
       return sendJson(req, res, manifest, headers);
     }
-    if (pathname === '/robots.txt') return send(req, res, 200, site.robotsTxt(settings), { ...headers, ...text });
 
     if (pathname.startsWith('/assets/')) {
       const file = site.safeResolve(path.join(VIEWER_DIR, 'assets'), pathname.slice('/assets/'.length));
@@ -252,7 +279,7 @@ function serve(opts) {
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
   const watcher = live.watchFolder(root);
-  const server = http.createServer(createHandler(root, opts.overrides, watcher));
+  const server = http.createServer(createHandler(root, opts.overrides, watcher, settings));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') fail(`port ${opts.port} is already in use. Try --port ${opts.port + 1}.`);
     if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);
@@ -269,6 +296,13 @@ function serve(opts) {
       ? '  Watching for changes: open pages offer a refresh when files change.'
       : `  Not watching for changes (${watcher.reason}); reload the page to see edits.`);
     console.log(`  ${indexingNote(settings)}`);
+    if (settings.password) {
+      console.log('  Password protected: readers sign in first.');
+      if (!LOOPBACK.has(opts.host)) {
+        console.log('  Note: on plain HTTP the password crosses the network unencrypted. Use HTTPS (a reverse');
+        console.log('  proxy) when the site is reachable from other machines.');
+      }
+    }
     console.log('  Press Ctrl+C to stop.\n');
     if (opts.open) openBrowser(urls[0]);
   });
@@ -304,6 +338,13 @@ function copyContent(srcDir, destDir, rel, exclude) {
 
 function build(opts) {
   const root = resolveRoot(opts.folder);
+  const settings = readSettingsOrExit(root, opts.overrides);
+  // A static host serves every file to anyone who asks; it cannot check a password. Building would
+  // silently hand out what the password was meant to guard, so it takes an explicit --no-password.
+  if (settings.password && !opts.noPassword) {
+    fail('mada.json sets a password, but a static site cannot check one: anyone with the address could read every page.\n'
+      + '  Serve the folder with mada instead, or add --no-password to build an unprotected copy.');
+  }
   const out = path.resolve(opts.out);
   if (out === root || root.startsWith(out + path.sep)) fail('the output folder cannot be the docs folder or contain it.');
 
@@ -316,7 +357,6 @@ function build(opts) {
     fs.rmSync(out, { recursive: true, force: true });
   }
 
-  const settings = readSettingsOrExit(root, opts.overrides);
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
@@ -328,7 +368,8 @@ function build(opts) {
   for (const name of fs.readdirSync(path.join(VIEWER_DIR, 'assets'))) {
     fs.copyFileSync(path.join(VIEWER_DIR, 'assets', name), path.join(out, 'assets', name));
   }
-  fs.writeFileSync(path.join(out, 'config.json'), JSON.stringify(site.viewerConfig(settings, root), null, 2) + '\n');
+  const { password, ...unprotected } = settings; // a static copy never has a password to sign out of
+  fs.writeFileSync(path.join(out, 'config.json'), JSON.stringify(site.viewerConfig(unprotected, root), null, 2) + '\n');
   fs.writeFileSync(path.join(out, 'docs.json'), JSON.stringify(scan.manifest, null, 2) + '\n');
   fs.writeFileSync(path.join(out, 'robots.txt'), site.robotsTxt(settings));
   const files = copyContent(root, path.join(out, site.DOCS_PREFIX), '', out);
@@ -337,11 +378,113 @@ function build(opts) {
   console.log(`\n  Built ${out}`);
   console.log(`  ${count(scan.pageCount, 'page')}, ${count(files, 'file')} copied, languages ${scan.langs.join(', ')}`);
   console.log(`  ${indexingNote(settings)}`);
+  if (settings.password) console.log('  Not password protected: --no-password was given.');
   console.log('  Upload the folder to any static host; the site must be served over http(s), not opened as a file.\n');
+}
+
+/* ---------- Password ---------- */
+
+/* Reads a line from the terminal without showing it. */
+function askHidden(question) {
+  return new Promise((resolve) => {
+    const input = process.stdin;
+    process.stdout.write(question);
+    input.setRawMode(true);
+    input.setEncoding('utf8');
+    input.resume();
+    let value = '';
+    const finish = () => {
+      input.setRawMode(false);
+      input.pause();
+      input.removeListener('data', onData);
+      process.stdout.write('\n');
+    };
+    function onData(chunk) {
+      for (const ch of chunk) {
+        if (ch === '\r' || ch === '\n') { finish(); return resolve(value); }
+        if (ch === '\u0003') { finish(); process.exit(130); } // Ctrl+C
+        if (ch === '\u007f' || ch === '\b') value = value.slice(0, -1); // Backspace
+        else if (ch >= ' ') value += ch;
+      }
+    }
+    input.on('data', onData);
+  });
+}
+
+/* The new password: asked for twice on a terminal, or the first line of piped input (for scripts). */
+async function readNewPassword() {
+  let password;
+  if (process.stdin.isTTY) {
+    password = await askHidden('  New password: ');
+    const problem = auth.passwordProblem(password);
+    if (problem) fail(problem);
+    if ((await askHidden('  Repeat it:    ')) !== password) fail('the passwords do not match. Nothing was changed.');
+    return password;
+  }
+  const chunks = [];
+  for await (const c of process.stdin) chunks.push(c);
+  password = Buffer.concat(chunks).toString('utf8').split(/\r?\n/)[0];
+  const problem = auth.passwordProblem(password);
+  if (problem) fail(problem);
+  return password;
+}
+
+/* mada.json text with "password" set to `hash`, or removed when `hash` is null. Edits only that key, so the
+   rest of the file keeps its layout; falls back to rewriting the whole file if the edit would not parse. */
+const PASSWORD_ENTRY = /"password"\s*:\s*"[^"\\]*"/;
+function withPassword(source, settings, hash) {
+  if (source !== null) {
+    let text;
+    if (hash === null) {
+      // Take the entry out together with one neighbouring comma.
+      text = source.replace(/,\s*"password"\s*:\s*"[^"\\]*"/, '');
+      if (text === source) text = source.replace(/"password"\s*:\s*"[^"\\]*"\s*,?\s*/, '');
+    } else if (PASSWORD_ENTRY.test(source)) {
+      text = source.replace(PASSWORD_ENTRY, () => `"password": "${hash}"`);
+    } else {
+      const empty = /^\s*\{\s*\}\s*$/.test(source);
+      text = source.replace('{', () => `{\n  "password": "${hash}"${empty ? '\n' : ','}`);
+    }
+    try {
+      const parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
+      if (hash === null ? parsed.password === undefined : parsed.password === hash) return text;
+    } catch (err) {
+      // fall through to a full rewrite
+    }
+  }
+  const next = { ...settings };
+  if (hash === null) delete next.password;
+  else next.password = hash;
+  return JSON.stringify(next, null, 2) + '\n';
+}
+
+async function setPassword(opts) {
+  const root = resolveRoot(opts.folder);
+  const file = path.join(root, site.SETTINGS_FILE);
+  let settings;
+  try { settings = site.loadSettings(root); } catch (err) { fail(`${err.message} (in ${root}). Fix it first.`); }
+  const source = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+
+  if (opts.remove) {
+    if (settings.password === undefined) return console.log(`\n  ${root} has no password.\n`);
+    fs.writeFileSync(file, withPassword(source, settings, null));
+    console.log(`\n  Password removed from ${file}.\n  The site opens without signing in.\n`);
+    return;
+  }
+
+  console.log(`\n  Set a password for ${root}\n`);
+  const hash = await auth.hashPassword(await readNewPassword());
+  fs.writeFileSync(file, withPassword(source, settings, hash));
+  console.log(`\n  Password set. ${file} keeps only a scrypt hash of it, never the password itself.`);
+  console.log('  Readers sign in before they see the site. A running mada applies it on the next request');
+  console.log('  and signs out everyone who signed in with an earlier password.\n');
 }
 
 /* ---------- Main ---------- */
 
+const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+
 const opts = parseArgs(process.argv.slice(2));
 if (opts.command === 'build') build(opts);
+else if (opts.command === 'password') setPassword(opts).catch((err) => fail(err.message));
 else serve(opts);

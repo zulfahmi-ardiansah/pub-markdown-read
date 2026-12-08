@@ -179,6 +179,14 @@
           </div>
         </div>
         <p class="sr-only" aria-live="polite" x-text="fontPercent"></p>
+        <div x-show="site.protected" class="-mx-1.5 mt-1.5 border-t border-line px-1.5 pt-1.5">
+          <button type="button" @click="signOut()"
+                  class="grid min-h-[44px] w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface hover:text-ink lg:min-h-9">
+            <span></span>
+            <span class="text-muted" x-html="icon('log-out', 16)"></span>
+            <span x-text="L.signOut"></span>
+          </button>
+        </div>
       </div>
 
       <button type="button" x-ref="prefsBtn" @click="prefsOpen = !prefsOpen" :aria-expanded="prefsOpen.toString()" aria-controls="prefs-panel"

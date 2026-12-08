@@ -238,6 +238,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
 | `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
+| `password` | text (a hash) | none | Set and removed with `mada password`, which stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](README.md#password-protection). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |
 
@@ -377,6 +378,7 @@ mada reports problems in the terminal or on the page:
 | --- | --- | --- |
 | `mada: folder not found` | The folder given to mada doesn't exist. | Check the path. |
 | `mada.json is not valid JSON` | A syntax error in the settings. The message gives the line and column. | Look for a trailing comma or single quotes. |
+| `"password" in mada.json is not a hash made by mada` | `password` was typed by hand or damaged. mada won't start rather than serve the site unprotected. | Run `mada password <folder>`. |
 | `mada.json must contain a JSON object` | The file holds something else, such as a list. | Wrap the settings in `{ }`. |
 | `Skipping invalid …/_folder.json` | A folder's settings file is broken. The section still shows, with default settings. | Fix the JSON in that file. |
 | "Could not load the configuration" (on the page) | The page couldn't read the site settings. The reason is shown below. | Fix `mada.json`. While mada is serving, the page then offers a refresh; otherwise reload it. |
