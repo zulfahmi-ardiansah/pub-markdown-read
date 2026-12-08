@@ -200,6 +200,7 @@ Open the address in a browser. Add more `.md` files and folders, and the page sh
 | `--remove-password` | no | off | Remove the saved password from `mada.json`. |
 | `--no-password` | no | off | Ignore the saved password for this run only, when serving or building. |
 | `--publish` | no | off | Let search engines index the site. Without it, they are asked not to. Works with `mada` and `mada build`. See [Search Engines](#search-engines). |
+| `--name <text>` | no | the folder name | The site name in the sidebar, the browser tab and the sign-in page. Overrides `name` in `mada.json`. Quote a name with spaces: `--name "Team Handbook"`. |
 | `--favicon <path>` | no | mada's icon | The browser tab icon: an image in the served folder (relative to it) or an `https://` address. Overrides `favicon` in `mada.json`. mada stops with a message if the file is not in the folder. |
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
@@ -215,6 +216,7 @@ mada docs --port 80             # serve ./docs on port 80
 mada . --host 0.0.0.0 --open    # share it on the local network and open the browser
 mada build docs --out site      # write ./docs as a static site to ./site
 mada . --sidebar-labels filename  # label the sidebar with file and folder names
+mada docs --name "Team Handbook"  # show the site as "Team Handbook"
 mada docs --favicon img/icon.png  # use ./docs/img/icon.png as the tab icon
 mada build docs --publish       # a static site that search engines may index
 mada docs --password            # ask for a password, then serve ./docs behind it
@@ -263,7 +265,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `name` | the folder name | Site name in the sidebar and the browser tab. |
+| `name` | the folder name | Site name in the sidebar and the browser tab. `--name` overrides it for one run. |
 | `logo` | none | Image shown instead of the letter tile. Can differ for light and dark themes. |
 | `showName` | `true` without a logo | Show the name next to the logo. |
 | `favicon` | mada's icon | Browser tab icon. `--favicon` overrides it for one run. |

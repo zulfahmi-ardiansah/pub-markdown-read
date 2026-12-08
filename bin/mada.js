@@ -50,6 +50,8 @@ Options
       --remove-password
                     remove the saved password from mada.json
       --no-password ignore the saved password for this run only (serve or build)
+      --name <text> site name in the sidebar, the browser tab and the sign-in page;
+                    overrides "name" in mada.json
       --favicon <path|url>
                     browser tab icon: an image in the folder or an https:// address;
                     overrides "favicon" in mada.json
@@ -72,6 +74,8 @@ Examples
                              remove the password, then serve ./docs openly
   mada . --sidebar-labels filename
                              serve, showing file and folder names in the sidebar
+  mada docs --name "Team Handbook"
+                             serve ./docs under the name "Team Handbook"
   mada docs --favicon img/icon.png
                              serve ./docs with ./docs/img/icon.png as the tab icon`;
 
@@ -125,6 +129,12 @@ function parseArgs(argv) {
         break;
       case '--remove-password': opts.removePassword = flag(); break;
       case '--no-password': opts.noPassword = flag(); break;
+      case '--name': {
+        const name = takeValue().trim();
+        if (!name) fail('--name needs some text.');
+        opts.overrides.name = name;
+        break;
+      }
       case '--favicon': opts.overrides.favicon = takeValue(); break;
       case '--sidebar-labels': {
         const mode = takeValue();
