@@ -82,6 +82,8 @@ A page is any `.md` file. Its sidebar title is taken from the first of these tha
 3. the first `# Heading` in the file;
 4. the file name, tidied up: `02-first-steps.md` becomes "First Steps".
 
+With `"sidebarLabels": "filename"` in `mada.json` (or `--sidebar-labels filename`), the sidebar skips these rules and shows the file name as it is, without `.md`: `02-first-steps.md` becomes "02-first-steps". The page itself still shows its `title` at the top.
+
 ### Front matter
 
 Front matter is an optional block of `key: value` lines between two `---` lines, at the very top of the file:
@@ -151,6 +153,8 @@ folder_order: 2
 
 If both exist, `_folder.json` wins.
 
+With `"sidebarLabels": "filename"`, a section is labelled with its folder name exactly as it is, and the `title` from `_folder.json` or `folder_title` is ignored. Icons and order still apply.
+
 ---
 
 ## Ordering
@@ -216,6 +220,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "color": { "light": "#005eb8", "dark": "#5aa7f5" },
   "shell": { "light": "#06244a", "dark": "#061630" },
   "fontSize": 15,
+  "sidebarLabels": "title",
   "indexing": false,
   "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
   "labels": { "en": { "search": "Find" } }
@@ -231,6 +236,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `color` | colour, or `light` and `dark` colours | blue | The accent colour of links, highlights and the active page. |
 | `shell` | colour, or `light` and `dark` colours | navy | The colour of the frame around the page and behind the sidebar. |
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
+| `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
 | `indexing` | `true` or `false` | `true` | `false` asks search engines to leave the site out. See [Search Engines](README.md#search-engines). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |

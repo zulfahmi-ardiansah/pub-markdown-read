@@ -35,6 +35,9 @@ Options
                     use 0.0.0.0 to make it reachable from other devices)
   -o, --open        open the site in the browser
       --out <dir>   output folder for "mada build"
+      --sidebar-labels <title|filename>
+                    sidebar text: page titles (default) or file and folder names;
+                    overrides "sidebarLabels" in mada.json
   -h, --help        show this help
   -v, --version     show the version
 
@@ -43,7 +46,9 @@ Settings are read from mada.json in the folder (all optional).
 Examples
   mada .                     serve the current folder on http://localhost:3000
   mada docs --port 80        serve ./docs on port 80
-  mada build docs --out site write ./docs as a static site to ./site`;
+  mada build docs --out site write ./docs as a static site to ./site
+  mada . --sidebar-labels filename
+                             serve, showing file and folder names in the sidebar`;
 
 /* ---------- Arguments ---------- */
 
@@ -57,6 +62,8 @@ function fail(message) {
 
 function parseArgs(argv) {
   const opts = { command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist' };
+  // Settings given on the command line; they take precedence over the folder's mada.json.
+  opts.overrides = {};
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     let arg = argv[i];
@@ -76,6 +83,12 @@ function parseArgs(argv) {
       case '--host': opts.host = takeValue(); break;
       case '-o': case '--open': opts.open = true; break;
       case '--out': opts.out = takeValue(); break;
+      case '--sidebar-labels': {
+        const mode = takeValue();
+        if (!site.SIDEBAR_LABELS.includes(mode)) fail(`--sidebar-labels must be ${site.SIDEBAR_LABELS.join(' or ')}.`);
+        opts.overrides.sidebarLabels = mode;
+        break;
+      }
       default:
         if (arg.startsWith('-')) fail(`unknown option ${arg}. See mada --help.`);
         positional.push(arg);
@@ -100,8 +113,9 @@ function resolveRoot(folder) {
   return root;
 }
 
-function readSettingsOrExit(root) {
-  try { return site.loadSettings(root); } catch (err) { fail(`${err.message} (in ${root})`); }
+/* mada.json with the command-line settings applied on top. */
+function readSettingsOrExit(root, overrides) {
+  try { return { ...site.loadSettings(root), ...overrides }; } catch (err) { fail(`${err.message} (in ${root})`); }
 }
 
 /* ---------- Serve ---------- */
@@ -139,7 +153,7 @@ function sendFile(req, res, file, type, headers) {
   });
 }
 
-function createHandler(root) {
+function createHandler(root, overrides) {
   return (req, res) => {
     const text = { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' };
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -154,10 +168,10 @@ function createHandler(root) {
 
     // Settings are re-read on every request, so edits to mada.json apply on reload. A broken file fails
     // only config.json; everything else still loads, so the viewer can show the error on its own screen.
-    let settings = {};
+    let settings = { ...overrides };
     let settingsError = null;
     try {
-      settings = site.loadSettings(root);
+      settings = { ...site.loadSettings(root), ...overrides };
     } catch (err) {
       settingsError = err.message;
     }
@@ -224,10 +238,10 @@ function openBrowser(url) {
 
 function serve(opts) {
   const root = resolveRoot(opts.folder);
-  const settings = readSettingsOrExit(root);
+  const settings = readSettingsOrExit(root, opts.overrides);
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
-  const server = http.createServer(createHandler(root));
+  const server = http.createServer(createHandler(root, opts.overrides));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') fail(`port ${opts.port} is already in use. Try --port ${opts.port + 1}.`);
     if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);
@@ -280,7 +294,7 @@ function build(opts) {
     fs.rmSync(out, { recursive: true, force: true });
   }
 
-  const settings = readSettingsOrExit(root);
+  const settings = readSettingsOrExit(root, opts.overrides);
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });

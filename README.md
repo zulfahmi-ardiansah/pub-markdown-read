@@ -189,6 +189,7 @@ Open the address in a browser. Add more `.md` files and folders, refresh, and th
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
 | `--out <dir>` | no | `dist` | The output folder for `mada build`. |
+| `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
 | `-v`, `--version` | no | none | Show the version. |
 
@@ -201,6 +202,7 @@ mada .                          # serve the current folder on port 3000
 mada docs --port 80             # serve ./docs on port 80
 mada . --host 0.0.0.0 --open    # share it on the local network and open the browser
 mada build docs --out site      # write ./docs as a static site to ./site
+mada . --sidebar-labels filename  # label the sidebar with file and folder names
 ```
 
 ### Build a static site
@@ -252,6 +254,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `color` | blue | Accent colour for links and highlights, for light and dark themes. |
 | `shell` | navy | Colour of the frame around the page. |
 | `fontSize` | `15` | Reading text size, from 12 to 24. |
+| `sidebarLabels` | `"title"` | `"filename"` labels the sidebar with file and folder names instead of titles. |
 | `indexing` | `true` | `false` asks search engines not to index the site. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |
