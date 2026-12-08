@@ -346,7 +346,7 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 | Topic | How it works |
 | --- | --- |
 | Storage | `mada.json` gets a line such as `"password": "scrypt$17$8$1$…"`. That is a scrypt hash with a random salt, using the parameters OWASP recommends. The password itself is never stored, and the hash is never sent to the browser. |
-| Signing in | A reader enters the password once and stays signed in for 12 hours in that browser. **Sign out** in Preferences ends it sooner. |
+| Signing in | A reader enters the password once and stays signed in for 12 hours in that browser. The sign-out button beside **Preferences**, at the foot of the sidebar, ends it sooner after asking to confirm. |
 | Wrong guesses | After 10 wrong passwords from one address within 15 minutes, that address must wait until the 15 minutes are up. Each check also takes a fraction of a second on purpose, which slows guessing further. |
 | Changing it | Run `mada docs --password` again. A running mada uses the new password on the next request and signs everyone out. |
 | Removing it | Run `mada docs --remove-password`. To serve or build openly just once, keeping the password saved, use `--no-password`. |
