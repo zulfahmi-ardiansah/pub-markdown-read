@@ -17,6 +17,7 @@
 
 const fs = require('fs');
 const http = require('http');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -38,6 +39,9 @@ Options
   -p, --port <n>    port to listen on (default: 3000)
       --host <h>    address to listen on (default: 127.0.0.1, this computer only;
                     use 0.0.0.0 to make it reachable from other devices)
+      --allowed-host <name>
+                    also answer requests made to this host name, such as docs.example.com
+                    behind a reverse proxy (repeatable; localhost and IP addresses always work)
   -o, --open        open the site in the browser
       --out <dir>   output folder for "mada build"
       --publish     let search engines index the site (default: ask them not to)
@@ -79,7 +83,7 @@ function fail(message) {
 function parseArgs(argv) {
   const opts = {
     command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist',
-    password: false, removePassword: false, noPassword: false,
+    password: false, removePassword: false, noPassword: false, allowedHosts: [],
   };
   // Settings given on the command line; they take precedence over the folder's mada.json.
   opts.overrides = {};
@@ -105,6 +109,7 @@ function parseArgs(argv) {
       case '-v': case '--version': console.log(pkg.version); process.exit(0); break;
       case '-p': case '--port': opts.port = takeValue(); break;
       case '--host': opts.host = takeValue(); break;
+      case '--allowed-host': opts.allowedHosts.push(takeValue().toLowerCase()); break;
       case '-o': case '--open': opts.open = flag(); break;
       case '--out': opts.out = takeValue(); break;
       case '--publish': opts.overrides.indexing = flag(); break;
@@ -161,6 +166,29 @@ function readSettingsOrExit(root, overrides) {
   return settings;
 }
 
+/*
+ * Host names this server answers to. A web page can point its own domain at 127.0.0.1 (DNS rebinding) and
+ * then read a local site through the visitor's browser; the request still says the page's domain in Host.
+ * So only names that cannot belong to someone else are answered: localhost, IP addresses, this machine's
+ * own name, and those given with --allowed-host.
+ */
+function hostChecker(allowedHosts) {
+  const machine = os.hostname().toLowerCase();
+  const allowed = new Set([...allowedHosts, machine, `${machine}.local`]);
+  const reported = new Set();
+  return (hostHeader) => {
+    if (!hostHeader) return true; // HTTP/1.0 clients send none; browsers always do
+    const host = String(hostHeader).toLowerCase();
+    const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.replace(/:\d*$/, '');
+    if (name === 'localhost' || name.endsWith('.localhost') || net.isIP(name) || allowed.has(name)) return true;
+    if (!reported.has(name) && reported.size < 20) {
+      reported.add(name);
+      console.warn(`mada: refused a request for the host name "${name}". If it is yours, add --allowed-host ${name}.`);
+    }
+    return false;
+  };
+}
+
 const PASSWORD_NOT_HASH = '"password" in mada.json is not a hash made by mada. Set it with: mada <folder> --password';
 
 /* ---------- Serve ---------- */
@@ -200,11 +228,18 @@ function sendFile(req, res, file, type, headers) {
   });
 }
 
-function createHandler(root, overrides, watcher, initialSettings) {
+function createHandler(root, opts, watcher, initialSettings) {
+  const { overrides } = opts;
   const gate = auth.createGate();
+  const hostAllowed = hostChecker(opts.allowedHosts);
+  const settingsFile = path.join(root, site.SETTINGS_FILE);
   let lastGood = initialSettings; // the settings of the last mada.json that could be read
+  let vanished = false;
   return (req, res) => {
     const text = { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' };
+    if (!hostAllowed(req.headers.host)) {
+      return send(req, res, 421, 'mada: this site is not served under that host name. See --allowed-host in mada --help.', text);
+    }
     const readOnly = req.method === 'GET' || req.method === 'HEAD';
     let pathname;
     try {
@@ -219,7 +254,16 @@ function createHandler(root, overrides, watcher, initialSettings) {
     let settings = lastGood;
     let settingsError = null;
     try {
-      settings = lastGood = { ...site.loadSettings(root), ...overrides };
+      if (lastGood.password && !fs.existsSync(settingsFile)) {
+        // mada.json is gone while a password is in force: an editor saving by delete-and-rename, or a
+        // deletion. Keep the password until the file is back (or mada restarts), so the site never opens
+        // by accident. To open a site, remove its password with --remove-password.
+        if (!vanished) console.warn('mada: mada.json is gone; its password stays in force until the file is back or mada restarts.');
+        vanished = true;
+      } else {
+        settings = lastGood = { ...site.loadSettings(root), ...overrides };
+        vanished = false;
+      }
     } catch (err) {
       settingsError = err.message;
     }
@@ -232,7 +276,8 @@ function createHandler(root, overrides, watcher, initialSettings) {
     if (!site.isIndexed(settings)) headers['X-Robots-Tag'] = 'noindex, nofollow';
 
     if (pathname === '/robots.txt' && readOnly) return send(req, res, 200, site.robotsTxt(settings), { ...headers, ...text });
-    if (hash && gate.intercept(req, res, pathname, { hash, settings, root, headers })) return;
+    const branding = site.brandingPaths(settings); // the sign-in page shows the logo before sign-in
+    if (hash && !branding.includes(pathname) && gate.intercept(req, res, pathname, { hash, settings, root, headers })) return;
     if (!readOnly) return send(req, res, 405, 'Method not allowed', { ...text, Allow: 'GET, HEAD' });
     if (settingsError && pathname === '/config.json') return send(req, res, 500, settingsError, text);
 
@@ -258,7 +303,7 @@ function createHandler(root, overrides, watcher, initialSettings) {
     }
     if (pathname.startsWith(`/${site.DOCS_PREFIX}`)) {
       const rel = pathname.slice(site.DOCS_PREFIX.length + 1);
-      const file = site.isPublicFile(rel) && site.safeResolve(root, rel);
+      const file = site.resolvePublicFile(root, rel);
       if (file) {
         const type = site.CONTENT_TYPES[path.extname(file).toLowerCase()];
         return sendFile(req, res, file, type, { ...headers, 'Content-Security-Policy': CONTENT_CSP });
@@ -301,7 +346,7 @@ function serve(opts) {
   const scan = site.buildManifest(root, settings, (msg) => console.warn(`mada: ${msg}`));
 
   const watcher = live.watchFolder(root);
-  const server = http.createServer(createHandler(root, opts.overrides, watcher, settings));
+  const server = http.createServer(createHandler(root, opts, watcher, settings));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') fail(`port ${opts.port} is already in use. Try --port ${opts.port + 1}.`);
     if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);

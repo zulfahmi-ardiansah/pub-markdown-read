@@ -33,7 +33,8 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 mada is meant to be pointed at a folder and left running, so it is strict about what it hands out:
 
 - Only Markdown files and media (images, PDF, audio and video) from the folder are served.
-- Hidden files such as `.env`, the `mada.json` settings file, `node_modules` and anything outside the folder are never served, however the URL is written.
+- Hidden files such as `.env`, the `mada.json` settings file, `node_modules` and anything outside the folder are never served, however the URL is written. That includes a symlink pointing at one, and on Windows a short name such as `PRIVAT~1` for `.private`.
+- It answers only to `localhost`, IP addresses and the computer's own name. A website that points its own domain at your computer (DNS rebinding) gets nothing. Add other names with `--allowed-host`.
 - By default it listens on this computer only. Other devices can reach it only after you add `--host 0.0.0.0`.
 - With a password set, a reader who hasn't signed in gets only the sign-in page and `robots.txt`.
 - Page content is cleaned before it is shown. Scripts, style blocks and form fields in Markdown are removed.
@@ -192,6 +193,7 @@ Open the address in a browser. Add more `.md` files and folders, and the page sh
 | `[folder]` | no | `.` | The folder to serve or build. |
 | `-p`, `--port <n>` | no | `3000` | The port to listen on. |
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
+| `--allowed-host <name>` | no | none | Also answer requests made to this host name, such as `docs.example.com` behind a reverse proxy. Repeat it for more names. `localhost`, IP addresses and the computer's own name always work. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
 | `--out <dir>` | no | `dist` | The output folder for `mada build`. |
 | `--password` | no | off | Ask for a password (typing is hidden), save its hash in `mada.json` and require it to open the site. Later runs stay protected. See [Password Protection](#password-protection). |
@@ -344,9 +346,11 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 | Wrong guesses | After 10 wrong passwords from one address within 15 minutes, that address must wait until the 15 minutes are up. Each check also takes a fraction of a second on purpose, which slows guessing further. |
 | Changing it | Run `mada docs --password` again. A running mada uses the new password on the next request and signs everyone out. |
 | Removing it | Run `mada docs --remove-password`. To serve or build openly just once, keeping the password saved, use `--no-password`. |
+| Before sign-in | Only the sign-in page, `robots.txt`, and the `logo` and `favicon` named in `mada.json` are served, so the sign-in page can show your branding. |
+| If `mada.json` vanishes | While mada runs, the password stays in force until the file is back or mada restarts. Some editors save by deleting and recreating the file, and the site must not open in that moment. |
 | Scripts | Without a terminal, mada reads the first line of its input: `echo "$DOCS_PASSWORD" \| mada docs --password`. |
 
-**Use HTTPS beyond this computer.** Over plain HTTP, the password and the sign-in cookie cross the network unencrypted, and anyone on the same network can read them. On `127.0.0.1` this doesn't matter. When other machines can reach the site, put mada behind a reverse proxy with HTTPS, such as Caddy or nginx. mada marks the cookie `Secure` when the proxy reports HTTPS (`X-Forwarded-Proto: https`).
+**Use HTTPS beyond this computer.** Over plain HTTP, the password and the sign-in cookie cross the network unencrypted, and anyone on the same network can read them. On `127.0.0.1` this doesn't matter. When other machines can reach the site, put mada behind a reverse proxy with HTTPS, such as Caddy or nginx. mada marks the cookie `Secure` when the proxy reports HTTPS (`X-Forwarded-Proto: https`). If the proxy passes on the original host name, as Caddy does, start mada with `--allowed-host docs.example.com`.
 
 **Static sites cannot be protected.** A static host hands every file to anyone who asks, so it has no way to check a password. `mada build` therefore refuses a folder with a password, and `mada build --password` is refused too. To build an unprotected copy on purpose, add `--no-password`.
 
@@ -433,6 +437,12 @@ npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/r
 **Cause:** mada listens on this computer only by default.
 
 **Solution:** start it with `--host 0.0.0.0` and use the `Network:` address it prints. If it still fails, allow the port in the computer's firewall.
+
+### The page says "this site is not served under that host name"
+
+**Cause:** the address uses a host name mada doesn't know, so it refuses the request (status 421). This guards against DNS rebinding. The terminal names the refused host.
+
+**Solution:** if the name is yours, for example a reverse proxy's `docs.example.com` or a name in your local DNS, start mada with `--allowed-host docs.example.com`.
 
 ### A built site shows only an error about `file://`
 
