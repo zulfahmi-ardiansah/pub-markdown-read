@@ -481,7 +481,12 @@ function app() {
       } else if (robots) {
         robots.remove();
       }
-      if (this.site.favicon) document.querySelector('link[rel="icon"]').href = this.site.favicon;
+      if (this.site.favicon) {
+        // The page names mada's own SVG icon; a custom one may be a PNG or ICO, so drop the type hint.
+        const icon = document.querySelector('link[rel="icon"]');
+        icon.removeAttribute('type');
+        icon.href = this.site.favicon;
+      }
     },
     get logoSrc() {
       return this.theme === 'dark' && this.site.logoDark ? this.site.logoDark : this.site.logo;

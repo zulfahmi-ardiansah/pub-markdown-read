@@ -50,6 +50,9 @@ Options
       --remove-password
                     remove the saved password from mada.json
       --no-password ignore the saved password for this run only (serve or build)
+      --favicon <path|url>
+                    browser tab icon: an image in the folder or an https:// address;
+                    overrides "favicon" in mada.json
       --sidebar-labels <title|filename>
                     sidebar text: page titles (default) or file and folder names;
                     overrides "sidebarLabels" in mada.json
@@ -68,7 +71,9 @@ Examples
   mada docs --remove-password
                              remove the password, then serve ./docs openly
   mada . --sidebar-labels filename
-                             serve, showing file and folder names in the sidebar`;
+                             serve, showing file and folder names in the sidebar
+  mada docs --favicon img/icon.png
+                             serve ./docs with ./docs/img/icon.png as the tab icon`;
 
 /* ---------- Arguments ---------- */
 
@@ -120,6 +125,7 @@ function parseArgs(argv) {
         break;
       case '--remove-password': opts.removePassword = flag(); break;
       case '--no-password': opts.noPassword = flag(); break;
+      case '--favicon': opts.overrides.favicon = takeValue(); break;
       case '--sidebar-labels': {
         const mode = takeValue();
         if (!site.SIDEBAR_LABELS.includes(mode)) fail(`--sidebar-labels must be ${site.SIDEBAR_LABELS.join(' or ')}.`);
@@ -163,7 +169,16 @@ function readSettingsOrExit(root, overrides) {
   let settings;
   try { settings = { ...site.loadSettings(root), ...overrides }; } catch (err) { fail(`${err.message} (in ${root})`); }
   if (settings.password !== undefined && !auth.isHash(settings.password)) fail(PASSWORD_NOT_HASH);
+  checkFavicon(root, overrides.favicon);
   return settings;
+}
+
+/* --favicon names a file in the folder, like "favicon" in mada.json; a typo should fail now, not as a blank tab icon. */
+function checkFavicon(root, value) {
+  if (value === undefined) return;
+  if (/^https:\/\//i.test(value)) return;
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(value)) fail('--favicon takes a path inside the folder or an https:// address.');
+  if (!site.resolvePublicFile(root, value.replace(/^\.\//, ''))) fail(`--favicon: no file "${value}" in ${root}. The path is relative to the folder being served.`);
 }
 
 /*

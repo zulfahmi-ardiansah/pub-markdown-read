@@ -232,7 +232,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `name` | text | the folder name | The site name, shown in the sidebar and the browser tab. Its first letter is used as the logo when there is no `logo`. |
 | `logo` | path, or `light` and `dark` paths | none | An image shown in place of the letter tile. |
 | `showName` | `true` or `false` | `true` without a logo, `false` with one | Whether the name is shown next to the logo. Set it to `false` when the logo already contains the name. |
-| `favicon` | path | none | The small icon in the browser tab. |
+| `favicon` | path | mada's icon | The small icon in the browser tab. SVG, PNG and ICO all work. The `--favicon` option overrides it for one run. |
 | `color` | colour, or `light` and `dark` colours | blue | The accent colour of links, highlights and the active page. |
 | `shell` | colour, or `light` and `dark` colours | navy | The colour of the frame around the page and behind the sidebar. |
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
