@@ -3,11 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Content Security Policy: scripts only from this site and jsDelivr (no inline scripts), data requests
-     only to this site, no plugins, forms or frames. Alpine.js needs 'unsafe-eval'; Tailwind's browser build
-     injects styles, hence 'unsafe-inline' for styles. Markdown images may come from any https: host.
+<!-- Content Security Policy: scripts only from this site and jsDelivr (no inline scripts, except the import map
+     below, allowed by its hash), data requests only to this site and to the Mermaid icon packs on jsDelivr, no
+     plugins, forms or frames. Alpine.js needs 'unsafe-eval'; Tailwind's browser build injects styles, hence
+     'unsafe-inline' for styles. Markdown images may come from any https: host.
      To serve docs or images from another origin, add it to connect-src / img-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-eval' 'sha256-ALWLsiyukeOkR8XKuImz1NcpN0/VFfJW0CjdgOAnOjs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net/npm/@iconify-json/; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<!-- Hashes of the Mermaid add-ons that are ES modules (MERMAID_ADDONS in assets/app.js), so the browser checks each file
+     they load, as it checks the scripts below. The Content-Security-Policy above allows this block by the sha256 hash
+     of its exact text: after any change inside it, even to spacing, recompute that hash. -->
+<script type="importmap">
+{
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/mermaid-layout-elk.esm.min.mjs": "sha384-cLw1A+j5L1RQKZCUxfmimj2ouUkGd7qAbfMKP6eBM0bfWGJjy7eFoH8Q9xhu9w41",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/chunks/mermaid-layout-elk.esm.min/chunk-HXY4PNOD.mjs": "sha384-DrZQu1RKYdZDYCcVX53VjI7qI3uSSe/hHQYlzDQVa9FBbQczsbVU//L7ZpHwxRIx",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/chunks/mermaid-layout-elk.esm.min/elk-IUFV5OZ6.mjs": "sha384-2oifFVR1XtFJE2I3z0K5MrbCJbhNtAOOvpo0yWRax+e6qdvM3O5vWYM7y5A9Y6Iw",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/chunks/mermaid-layout-elk.esm.min/katex-LRGQOQJB.mjs": "sha384-qWOPL4tZZ6luWa/RJvCiumxN7S1RU34eTnM64e1waFRe+GWzh6Ym8J3z3tMYN/nH",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/chunks/mermaid-layout-elk.esm.min/bpmnIcons-YHERTIBP.mjs": "sha384-3Jp62fL3iRrdQdPwExOcuXcFg11UWQg0h1Mgbs9cxqB8FxdAXnbyyO0qmbGiHz03",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/chunks/mermaid-layout-elk.esm.min/sizeCapture-5GZVUZZB.mjs": "sha384-76kSHTPw4d937kjH0UTnKGxQe1oMzYpqAd3ItL7c9l8v8a82vjsoOxmgByvrMyM1",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-tidy-tree@1.0.1/dist/mermaid-layout-tidy-tree.esm.min.mjs": "sha384-Snhy/Q1TZDFx5zhJpiPF3qZLv5ypVcKJGGO80ps+L0vAyLTTWg2baH0sT+PSyMsj",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-tidy-tree@1.0.1/dist/chunks/mermaid-layout-tidy-tree.esm.min/chunk-H272UMWP.mjs": "sha384-wZ4Q0Re2eYifmOVfaHJ8bNmLAfvUZrhi5IF4DBNvWxyP/X1P46bhx0+bsaEeWoPu",
+    "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-tidy-tree@1.0.1/dist/chunks/mermaid-layout-tidy-tree.esm.min/render-X6XP6GL3.mjs": "sha384-ZXjl1z6z/+JLIUIKG2DFHBb9G03eGz4D8YhXuffe9w9Sf/ME5qxWNQRCIfopYSXA"
+  }
+}
+</script>
 <title>Docs</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 

@@ -60,6 +60,10 @@ Options
       --sidebar-labels <title|filename>
                     sidebar text: page titles (default) or file and folder names;
                     overrides "sidebarLabels" in mada.json
+      --mermaid-addons <list>
+                    extra Mermaid features, comma-separated: elk, tidy-tree (layouts),
+                    zenuml (diagram), logos, mdi (icon packs); each loads only on pages
+                    that use it; overrides "mermaidAddons" in mada.json
   -h, --help        show this help
   -v, --version     show the version
 
@@ -79,7 +83,9 @@ Examples
   mada docs --name "Team Handbook"
                              serve ./docs under the name "Team Handbook"
   mada docs --favicon img/icon.png
-                             serve ./docs with ./docs/img/icon.png as the tab icon`;
+                             serve ./docs with ./docs/img/icon.png as the tab icon
+  mada docs --mermaid-addons elk,logos
+                             serve ./docs with ELK diagram layout and the logos icons`;
 
 /* ---------- Arguments ---------- */
 
@@ -144,6 +150,12 @@ function parseArgs(argv) {
         opts.overrides.sidebarLabels = mode;
         break;
       }
+      case '--mermaid-addons': {
+        // An empty list ("") switches off add-ons named in mada.json for this run.
+        const list = takeValue();
+        opts.overrides.mermaidAddons = site.resolveMermaidAddons({ mermaidAddons: list }, (msg) => fail(`--mermaid-addons: ${msg}`));
+        break;
+      }
       default:
         if (arg.startsWith('-')) fail(`unknown option ${arg}. See mada --help.`);
         positional.push(arg);
@@ -182,6 +194,7 @@ function readSettingsOrExit(root, overrides) {
   try { settings = { ...site.loadSettings(root), ...overrides }; } catch (err) { fail(`${err.message} (in ${root})`); }
   if (settings.password !== undefined && !auth.isHash(settings.password)) fail(PASSWORD_NOT_HASH);
   checkFavicon(root, overrides.favicon);
+  site.resolveMermaidAddons(settings, (msg) => console.warn(`mada: ${msg}`)); // a typo is reported now
   return settings;
 }
 

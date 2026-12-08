@@ -222,6 +222,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "fontSize": 15,
   "sidebarLabels": "title",
   "indexing": true,
+  "mermaidAddons": ["elk", "logos"],
   "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
   "labels": { "en": { "search": "Find" } }
 }
@@ -238,6 +239,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
 | `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
+| `mermaidAddons` | list of names | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. See [Diagram add-ons](#diagram-add-ons). The `--mermaid-addons` option overrides it for one run. |
 | `password` | text (a hash) | none | Set with `--password` and removed with `--remove-password`. mada stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](README.md#password-protection). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |
@@ -357,6 +359,71 @@ Fenced code blocks are highlighted when you name the language:
 
 Common languages such as `bash`, `json`, `yaml`, `js`, `ts`, `python`, `sql`, `html` and `css` are supported.
 
+### Diagrams
+
+A code block in the `mermaid` language is drawn as a diagram with [Mermaid](https://mermaid.js.org): flowcharts, sequence diagrams, timelines, entity-relationship diagrams and more.
+
+````markdown
+```mermaid
+flowchart LR
+    accTitle: Publishing a page
+    write[Write the page] --> check{Looks right?}
+    check -- No --> write
+    check -- Yes --> publish([Publish])
+```
+````
+
+| Good to know | Details |
+| --- | --- |
+| Look | Diagrams take the site's accent colour and font, and switch with the light and dark themes. |
+| Enlarging | Readers click a diagram to open it in the lightbox, like an image. |
+| `accTitle:` | Optional. Names the diagram for screen readers and becomes the caption in the lightbox. |
+| Mistakes | A diagram that can't be drawn shows the reason and its code, so you can fix it. |
+| Loading | Mermaid is downloaded only for pages with a diagram, about 1.7 MB the first time. Without internet access, the code is shown. |
+| Links | Clickable nodes (`click`) are switched off. Use a normal Markdown link below the diagram. |
+| Own settings | A diagram can set its own Mermaid options in a `---` header, such as `look: handDrawn`. They apply to that diagram only. |
+
+#### Diagram add-ons
+
+Some Mermaid features live in separate packages. They are off by default, because each one is an extra download. Turn on the ones you need with `mermaidAddons` in `mada.json`:
+
+```json
+"mermaidAddons": ["elk", "logos"]
+```
+
+| Add-on | What it adds | Download |
+| --- | --- | --- |
+| `elk` | The ELK layout, which arranges large or crowded flowcharts with fewer crossing lines. | about 0.5 MB |
+| `tidy-tree` | The tidy-tree layout for mind maps, which spreads branches to both sides. | about 0.01 MB |
+| `zenuml` | `zenuml` diagrams, a sequence diagram written like code. | about 0.6 MB |
+| `logos` | Brand logos (`logos:aws`, `logos:postgresql` …) for architecture diagrams and icon shapes. | about 3 MB |
+| `mdi` | Material Design Icons (`mdi:coffee`, `mdi:server` …). | about 0.55 MB |
+
+An add-on is downloaded only when a page uses it, so turning one on costs nothing on pages that don't. A diagram asks for a layout in its header:
+
+````markdown
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    order[Order] --> brew[Brew] --> serve[Serve]
+```
+````
+
+Icons are written as `pack:name`. Browse the names at [icon-sets.iconify.design](https://icon-sets.iconify.design/):
+
+````markdown
+```mermaid
+architecture-beta
+    group cloud(logos:aws)[Cloud]
+    service db(logos:postgresql)[Database] in cloud
+```
+````
+
+When an add-on is off, a diagram that asks for its layout is drawn with the standard layout, a `zenuml` diagram shows "This diagram could not be drawn", and its icons show as question marks.
+
 ### Other extras
 
 | Extra | How to write it |
@@ -384,6 +451,8 @@ mada reports problems in the terminal or on the page:
 | "Could not load the configuration" (on the page) | The page couldn't read the site settings. The reason is shown below. | Fix `mada.json`. While mada is serving, the page then offers a refresh; otherwise reload it. |
 | "This page is not available in … yet" (on the page) | The page has no translation for the reader's language. | Add `name.<language>.md`, or leave it: the default language is shown. |
 | "Page not found" (on the page) | The address doesn't match any page. Similar pages are suggested. | Check the link. Pages that were renamed get a new address. |
+| "This diagram could not be drawn" (on the page) | A `mermaid` block has a syntax error, or uses a diagram type whose add-on is off. The message gives the reason. | Fix the diagram code, or turn on the add-on in [`mermaidAddons`](#diagram-add-ons). [mermaid.live](https://mermaid.live) shows mistakes as you type. |
+| `Unknown Mermaid add-on` | `mermaidAddons` or `--mermaid-addons` names an add-on mada doesn't have. | Use `elk`, `tidy-tree`, `zenuml`, `logos` or `mdi`. |
 
 ---
 

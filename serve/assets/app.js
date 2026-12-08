@@ -12,7 +12,8 @@
  *                          page actions, scroll-spy, search
  *
  * Security: rendered Markdown passes through DOMPurify before it reaches the page; only pages listed
- * in docs.json are fetched; search snippets are escaped before matches are marked.
+ * in docs.json are fetched; search snippets are escaped before matches are marked. Mermaid diagrams
+ * are drawn by Mermaid in its strict mode, fetched only for pages that have one.
  */
 
 /* ---------- Constants and labels ---------- */
@@ -34,6 +35,45 @@ const FONT_SCALES = [0.875, 0.9375, 1, 1.125, 1.25, 1.375];
 const DEFAULT_FONT_SIZE = 15;
 const DEFAULT_ACCENT = { light: '#005eb8', dark: '#5aa7f5' };
 const DEFAULT_SHELL = { light: '#06244a', dark: '#061630' };
+/* Mermaid draws ```mermaid code blocks. It is large (1.7 MB compressed), so it is fetched only when a page
+   has a diagram, then kept for the visit. Pinned and checked with a hash, like the scripts in index.html. */
+const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js';
+const MERMAID_SRI = 'sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZs4waB7YMxREO';
+/*
+ * Mermaid add-ons a site switches on with "mermaidAddons" in mada.json (the names are checked by lib/site.js,
+ * MERMAID_ADDONS; keep the two lists in step). Each loads only when a diagram on the page needs it, from a
+ * pinned version on jsDelivr, checked against a hash:
+ *   module  an ES module that exports layout loaders; its files' hashes are in the import map in index.html
+ *   script  a classic script that sets a global diagram definition; checked here, like MERMAID_SRI
+ *   json    an Iconify icon pack; fetched with its hash when a diagram first uses one of its icons
+ * When a version changes, recompute the hashes, and for a module the import map and its hash in the
+ * Content-Security-Policy of index.html.
+ */
+const CDN_NPM = 'https://cdn.jsdelivr.net/npm/';
+const MERMAID_ADDONS = {
+  elk: {
+    needed: /\belk\b/i, // layout: elk, flowchart-elk, elk.stress …
+    module: '@mermaid-js/layout-elk@1.0.2/dist/mermaid-layout-elk.esm.min.mjs',
+  },
+  'tidy-tree': {
+    needed: /\btidy-tree\b/i,
+    module: '@mermaid-js/layout-tidy-tree@1.0.1/dist/mermaid-layout-tidy-tree.esm.min.mjs',
+  },
+  zenuml: {
+    needed: /^\s*zenuml\b/m,
+    script: '@mermaid-js/mermaid-zenuml@1.0.1/dist/mermaid-zenuml.min.js',
+    integrity: 'sha384-0eYxYR32H2yKdNQgDXFSft9JyJx9jClfEFSiJQHZzy93z0DG4M7o9kQIPKQH/sYg',
+    global: 'mermaid-zenuml',
+  },
+  logos: {
+    json: '@iconify-json/logos@1.2.21/icons.json',
+    integrity: 'sha384-IjdWKsexphzfQtuTuOHCgYu4qdi/2YdI7BmMQqxHkBNKimSXNEhNzXHnfxXx27l5',
+  },
+  mdi: {
+    json: '@iconify-json/mdi@1.2.3/icons.json',
+    integrity: 'sha384-a8mXcOh6zG88OsuoLOYeEUdkAiAbzObIQ4k6xtpGSn+5WPDC7Bk3U3adZ+gEm9cI',
+  },
+};
 
 /* config.json -> the flat settings object the app uses. */
 function normalizeConfig(cfg) {
@@ -67,6 +107,7 @@ function normalizeConfig(cfg) {
     indexing: cfg.indexing === true,
     liveReload: cfg.liveReload === true, // set by `mada` while serving; never in a static build
     protected: cfg.protected === true, // the site has a password (mada --password)
+    mermaidAddons: Array.isArray(cfg.mermaidAddons) ? cfg.mermaidAddons.filter((n) => MERMAID_ADDONS[n]) : [],
     buildId: '',
   };
 }
@@ -89,6 +130,10 @@ const LABELS = {
     dismiss: 'Tutup',
     signOut: 'Keluar',
     enlargeImage: 'Perbesar gambar',
+    diagram: 'Diagram',
+    enlargeDiagram: 'Perbesar diagram',
+    diagramError: 'Diagram ini tidak dapat digambar.',
+    diagramUnavailable: 'Diagram tidak dapat dimuat. Periksa koneksi internet, lalu muat ulang halaman.',
     zoomIn: 'Perbesar',
     zoomOut: 'Perkecil',
     zoomReset: 'Ukuran semula',
@@ -152,6 +197,10 @@ const LABELS = {
     dismiss: 'Dismiss',
     signOut: 'Sign out',
     enlargeImage: 'Enlarge image',
+    diagram: 'Diagram',
+    enlargeDiagram: 'Enlarge diagram',
+    diagramError: 'This diagram could not be drawn.',
+    diagramUnavailable: 'Diagrams could not be loaded. Check the internet connection, then reload the page.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     zoomReset: 'Reset zoom',
@@ -217,11 +266,17 @@ let md = null; // markdown-it instance, created in init()
 const textCache = new Map(); // `${lang}:${path}` -> Promise<{ text, usedLang }>
 const searchIndexes = new Map(); // lang -> Promise<MiniSearch>
 let signOutOpener = null; // the element that opened the sign-out confirmation
-let lightboxOpener = null; // the page image the lightbox shows, which gets focus back on close
+let lightboxOpener = null; // the page image or diagram the lightbox shows, which gets focus back on close
 let lightboxDrag = null; // { startX, startY, x, y } while an enlarged image is dragged
 const LIGHTBOX_MIN = 0.25;
 const LIGHTBOX_MAX = 8;
 const iconCache = new Map(); // `${name}:${size}:${stroke}` -> SVG markup
+let mermaidLoad = null; // Promise<mermaid>, once a page has asked for it
+const addonLoads = new Map(); // add-on name -> Promise, once a diagram has needed it
+let iconPacksRegistered = false;
+let diagramRun = 0; // bumped by each drawDiagrams(); an older run stops when it sees a newer one
+let diagramCount = 0; // for unique ids of drawn diagrams
+const diagramSources = new WeakMap(); // diagram block -> its Mermaid source
 
 /* ---------- Helpers ---------- */
 
@@ -355,6 +410,148 @@ function storageSet(key, value) {
   }
 }
 
+/* A classic script from the CDN, checked against its hash. Resolves once it has run. */
+function loadScript(src, integrity) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.integrity = integrity;
+    script.crossOrigin = 'anonymous';
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error(`${src} not loaded`)); };
+    document.head.appendChild(script);
+  });
+}
+
+/* Mermaid, fetched on first use. A failed fetch is forgotten, so the next page with a diagram tries again. */
+function loadMermaid() {
+  if (!mermaidLoad) {
+    mermaidLoad = loadScript(MERMAID_URL, MERMAID_SRI)
+      .then(() => window.mermaid || Promise.reject(new Error('mermaid missing')));
+    mermaidLoad.catch(() => { mermaidLoad = null; });
+  }
+  return mermaidLoad;
+}
+
+/**
+ * Makes the site's add-ons ready for these diagram sources: icon packs are registered once (Mermaid fetches a
+ * pack the first time a diagram uses one of its icons), and layouts and diagram types are loaded the first
+ * time a source needs them. An add-on that fails to load is reported in the console and tried again on the
+ * next page; its diagrams then fall back to the standard layout, or show why they cannot be drawn.
+ */
+async function prepareAddons(mermaid, names, sources) {
+  if (!iconPacksRegistered) {
+    iconPacksRegistered = true;
+    const packs = names.filter((n) => MERMAID_ADDONS[n].json).map((name) => ({
+      name,
+      loader: () => fetch(CDN_NPM + MERMAID_ADDONS[name].json, { integrity: MERMAID_ADDONS[name].integrity })
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`icon pack ${name}: HTTP ${res.status}`)))),
+    }));
+    if (packs.length) mermaid.registerIconPacks(packs);
+  }
+  const loads = names
+    .filter((name) => MERMAID_ADDONS[name].needed && sources.some((s) => MERMAID_ADDONS[name].needed.test(s)))
+    .map((name) => {
+      if (!addonLoads.has(name)) {
+        const addon = MERMAID_ADDONS[name];
+        const load = addon.module
+          ? import(CDN_NPM + addon.module).then((m) => mermaid.registerLayoutLoaders(m.default))
+          : loadScript(CDN_NPM + addon.script, addon.integrity)
+            .then(() => mermaid.registerExternalDiagrams([globalThis[addon.global]]));
+        load.catch((e) => {
+          addonLoads.delete(name);
+          console.warn(`mada: the Mermaid add-on "${name}" could not be loaded.`, e);
+        });
+        addonLoads.set(name, load);
+      }
+      return addonLoads.get(name);
+    });
+  await Promise.allSettled(loads);
+}
+
+/* A CSS colour in any syntax the browser knows, as [r, g, b]. A canvas normalises it; an unknown value gives black. */
+const colorCanvas = document.createElement('canvas').getContext('2d');
+function rgbOf(css) {
+  colorCanvas.fillStyle = '#000';
+  colorCanvas.fillStyle = css;
+  const value = colorCanvas.fillStyle; // "#rrggbb", or "rgba(r, g, b, a)" for a translucent colour
+  if (value[0] === '#') return [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+  return value.match(/[\d.]+/g).slice(0, 3).map(Number);
+}
+const toHex = (rgb) => '#' + rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
+/* `a` over `b` at `weight` (0 gives b, 1 gives a). */
+const mixRgb = (a, b, weight) => a.map((c, i) => c * weight + b[i] * (1 - weight));
+
+/* Mermaid settings taken from the page: the theme's colour tokens (app.css), the site's accent colour and the
+   reading font and size, so a diagram looks like part of the page. Mermaid needs plain hex colours. */
+function mermaidConfig(article) {
+  const root = getComputedStyle(document.documentElement);
+  const token = (name) => rgbOf(root.getPropertyValue(name).trim());
+  const dark = document.documentElement.classList.contains('dark');
+  const [accent, sheet, ink, body, muted, line, surface, surface2] =
+    ['--accent', '--sheet', '--fg-strong', '--fg', '--muted', '--border', '--surface', '--surface-2'].map(token);
+  const node = toHex(mixRgb(accent, sheet, dark ? 0.24 : 0.1)); // a tint of the accent on the sheet
+  const text = getComputedStyle(article);
+  return {
+    startOnLoad: false,
+    securityLevel: 'strict', // labels are cleaned and click handlers are off
+    layout: 'dagre', // Mermaid's standard layout; a diagram may ask for elk or tidy-tree (see MERMAID_ADDONS)
+    suppressErrorRendering: true, // a broken diagram shows mada's message, not Mermaid's error picture
+    htmlLabels: false, // labels as SVG text, which also shows when the diagram is enlarged as an image
+    theme: 'base',
+    look: 'classic', // flat shapes; the default "neo" look adds drop shadows, which glow on the dark theme
+    fontFamily: text.fontFamily,
+    // Edge labels sit on a half-transparent box, so the line shows through the words. Made solid; this CSS
+    // travels inside the SVG, so it holds in the lightbox too.
+    themeCSS: '.edgeLabel rect.background, .edgeLabel .label rect { opacity: 1; }',
+    themeVariables: {
+      darkMode: dark,
+      fontFamily: text.fontFamily,
+      fontSize: `${Math.round(parseFloat(text.fontSize) * 0.875)}px`,
+      background: toHex(sheet),
+      primaryColor: node,
+      primaryBorderColor: toHex(accent),
+      primaryTextColor: toHex(ink),
+      secondaryColor: toHex(surface2),
+      secondaryBorderColor: toHex(line),
+      secondaryTextColor: toHex(body),
+      tertiaryColor: toHex(surface),
+      tertiaryBorderColor: toHex(line),
+      tertiaryTextColor: toHex(body),
+      mainBkg: node,
+      nodeBorder: toHex(accent),
+      lineColor: toHex(muted),
+      textColor: toHex(body),
+      titleColor: toHex(ink),
+      clusterBkg: toHex(surface),
+      clusterBorder: toHex(line),
+      edgeLabelBackground: toHex(sheet),
+      noteBkgColor: toHex(surface2),
+      noteTextColor: toHex(body),
+      noteBorderColor: toHex(line),
+    },
+  };
+}
+
+/* A drawn diagram as an image address for the lightbox: its SVG with a margin, on the sheet colour, sized
+   to its drawing so the lightbox can scale it to the screen. */
+function diagramImage(block) {
+  const svg = block.querySelector('svg');
+  if (!svg) return '';
+  const copy = svg.cloneNode(true);
+  const box = (copy.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  if (box.length === 4 && box.every(Number.isFinite)) {
+    const pad = 24;
+    const [x, y, w, h] = box;
+    copy.setAttribute('viewBox', `${x - pad} ${y - pad} ${w + 2 * pad} ${h + 2 * pad}`);
+    copy.setAttribute('width', w + 2 * pad);
+    copy.setAttribute('height', h + 2 * pad);
+  }
+  copy.style.maxWidth = '';
+  copy.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim();
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+}
+
 /* Colour of the sidebar's nesting guide lines. */
 const GUIDE_LINE = 'rgba(255,255,255,.12)';
 
@@ -445,6 +642,13 @@ function app() {
           return `<pre><code class="hljs${l ? ' language-' + escapeHtml(l) : ''}">${out}</code></pre>`;
         },
       });
+      // ```mermaid blocks become diagram placeholders that show their code until drawDiagrams() draws them.
+      const fence = md.renderer.rules.fence;
+      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+        const lang = tokens[idx].info.trim().split(/\s+/)[0].toLowerCase();
+        if (lang !== 'mermaid') return fence(tokens, idx, options, env, self);
+        return `<div class="diagram"><pre><code>${escapeHtml(tokens[idx].content)}</code></pre></div>\n`;
+      };
 
       const getJson = async (url) => {
         let res;
@@ -612,8 +816,10 @@ function app() {
 
     /* ---------- theme / layout ---------- */
     applyTheme(t) {
+      const changed = t !== this.theme;
       this.theme = t;
       document.documentElement.classList.toggle('dark', t === 'dark');
+      if (changed) this.drawDiagrams(); // their colours come from the theme
     },
     get fontPercent() { return `${Math.round(this.fontScale * 100)}%`; },
     get canShrink() { return FONT_SCALES.indexOf(this.fontScale) > 0; },
@@ -628,8 +834,8 @@ function app() {
       document.documentElement.style.setProperty('--ui-scale', scale);
       if (scale === 1) { try { localStorage.removeItem(STORE.fontScale); } catch (e) {} }
       else storageSet(STORE.fontScale, String(scale));
-      // Everything moved: keep the table-of-contents highlight in step.
-      this.$nextTick(() => { this.updateSpy(); this.fitPager(); });
+      // Everything moved: keep the table-of-contents highlight in step. Diagram labels follow the text size.
+      this.$nextTick(() => { this.updateSpy(); this.fitPager(); this.drawDiagrams(); });
     },
     /* Prev/next sit side by side only while both titles fit on one line; otherwise each takes the full width. */
     fitPager() {
@@ -845,6 +1051,7 @@ function app() {
         requestAnimationFrame(() => { this.updateSpy(); this.fitPager(); });
         const active = this.$refs.sidebarNav && this.$refs.sidebarNav.querySelector('[data-active="true"]');
         if (active) active.scrollIntoView({ block: 'nearest' });
+        this.drawDiagrams();
       });
     },
 
@@ -981,6 +1188,78 @@ function app() {
       return out.innerHTML;
     },
 
+    /* ---------- diagrams ---------- */
+    /**
+     * Draws the page's Mermaid diagrams in place of their code. Runs after a page renders, and again after a
+     * theme or text-size change, which alter colours and labels. A newer run makes an older one stop, so a
+     * page change or a quick second theme switch never leaves a stale drawing.
+     */
+    async drawDiagrams() {
+      const run = ++diagramRun;
+      const article = this.$refs.article;
+      const blocks = article ? [...article.querySelectorAll('.diagram')] : [];
+      if (!blocks.length) return;
+      for (const block of blocks) if (!diagramSources.has(block)) diagramSources.set(block, block.textContent);
+      let mermaid;
+      try {
+        mermaid = await loadMermaid();
+        if (document.fonts) await document.fonts.ready; // labels are measured in the reading font
+      } catch (e) {
+        if (run === diagramRun) blocks.forEach((block) => this.showDiagramError(block, this.L.diagramUnavailable));
+        return;
+      }
+      if (run !== diagramRun) return;
+      if (this.site.mermaidAddons.length) {
+        await prepareAddons(mermaid, this.site.mermaidAddons, blocks.map((b) => diagramSources.get(b)));
+        if (run !== diagramRun) return;
+      }
+      const config = mermaidConfig(article);
+      for (const block of blocks) {
+        let svg;
+        try {
+          // Settings in a diagram's own header (layout: elk, look: handDrawn …) stay in Mermaid after it is
+          // drawn; starting each diagram from the site's settings keeps them from carrying over to the next one.
+          mermaid.initialize(config);
+          ({ svg } = await mermaid.render(`diagram-${++diagramCount}`, diagramSources.get(block)));
+        } catch (e) {
+          if (run !== diagramRun) return;
+          this.showDiagramError(block, this.L.diagramError, e && e.message);
+          continue;
+        }
+        if (run !== diagramRun) return;
+        // Mermaid's strict mode cleans the labels, and the page's Content-Security-Policy lets no inline script run.
+        block.innerHTML = svg;
+        block.classList.remove('is-error');
+        const title = block.querySelector('svg > title'); // from "accTitle:" in the diagram
+        block.dataset.zoom = '';
+        block.tabIndex = 0;
+        block.setAttribute('role', 'img');
+        block.setAttribute('aria-label', (title && title.textContent.trim()) || this.L.diagram);
+        block.setAttribute('aria-haspopup', 'dialog');
+        block.title = this.L.enlargeDiagram;
+      }
+      this.updateSpy(); // drawings are taller or shorter than their code
+    },
+    /* A diagram that cannot be drawn: the reason, then its code, so the writer can fix it. */
+    showDiagramError(block, message, detail) {
+      delete block.dataset.zoom;
+      ['tabindex', 'role', 'aria-label', 'aria-haspopup', 'title'].forEach((a) => block.removeAttribute(a));
+      block.classList.add('is-error');
+      const note = document.createElement('p');
+      note.className = 'diagram-error';
+      note.textContent = message;
+      if (detail) {
+        const why = document.createElement('span');
+        why.textContent = String(detail).trim().slice(0, 600);
+        note.appendChild(why);
+      }
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = diagramSources.get(block);
+      pre.appendChild(code);
+      block.replaceChildren(note, pre);
+    },
+
     /* ---------- page actions ---------- */
     async copyMarkdown() {
       if (!(await copyText(this.page.raw))) return;
@@ -989,7 +1268,8 @@ function app() {
       this._copiedTimer = setTimeout(() => (this.copied = false), 2000);
     },
     async onArticleClick(e) {
-      if (e.target.matches('img[data-zoom]')) { this.openLightbox(e.target); return; }
+      const zoomable = e.target.closest('img[data-zoom], .diagram[data-zoom]');
+      if (zoomable) { this.openLightbox(zoomable); return; }
       const a = e.target.closest('a.heading-anchor');
       if (!a) return;
       e.preventDefault();
@@ -1013,19 +1293,23 @@ function app() {
     },
     refresh() { location.reload(); },
     onArticleKey(e) {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('img[data-zoom]')) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('img[data-zoom], .diagram[data-zoom]')) {
         e.preventDefault();
         this.openLightbox(e.target);
       }
     },
 
     /* ---------- lightbox ---------- */
-    openLightbox(img) {
-      lightboxOpener = img;
+    /* Opens a page image, or a drawn diagram (shown as an SVG image), in the lightbox. */
+    openLightbox(el) {
+      lightboxOpener = el;
+      const diagram = el.classList.contains('diagram');
+      const src = diagram ? diagramImage(el) : (el.currentSrc || el.src);
       // A photo or screenshot is never enlarged past its own pixels; an SVG has no fixed size, so it fills the screen.
-      const svg = /\.svg(?:[?#]|$)/i.test(img.currentSrc || img.src);
-      const natural = !svg && img.naturalWidth ? { w: img.naturalWidth, h: img.naturalHeight } : null;
-      Object.assign(this.lightbox, { open: true, src: img.currentSrc || img.src, alt: img.alt || '', natural, scale: 1, x: 0, y: 0, dragging: false });
+      const svg = diagram || /\.svg(?:[?#]|$)/i.test(src);
+      const natural = !svg && el.naturalWidth ? { w: el.naturalWidth, h: el.naturalHeight } : null;
+      const alt = diagram ? el.getAttribute('aria-label') : el.alt;
+      Object.assign(this.lightbox, { open: true, src, alt: alt || '', natural, scale: 1, x: 0, y: 0, dragging: false });
       this.$nextTick(() => this.$refs.lightboxClose.focus());
     },
     closeLightbox() {

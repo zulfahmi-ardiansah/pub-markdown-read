@@ -226,6 +226,35 @@ html { scroll-behavior: smooth; }
 .doc img[data-zoom] { cursor: zoom-in; }
 .doc img[data-zoom]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* Mermaid diagrams. A block shows its code until the diagram is drawn, or with the reason when it cannot be.
+   Drawn, it is framed like an image and opens in the lightbox. */
+.doc .diagram { margin: 1em 0; }
+.doc .diagram > pre { margin: 0; }
+.doc .diagram[data-zoom] {
+  display: flex;
+  justify-content: center;
+  margin: 2em 0;
+  padding: 1.25em 1em;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+.doc .diagram[data-zoom]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.doc .diagram svg { max-width: 100%; height: auto; }
+.doc .diagram-error {
+  margin: 0 0 .5em;
+  color: var(--danger);
+  font-size: .875em;
+  font-weight: 500;
+}
+.doc .diagram-error span {
+  display: block;
+  margin-top: .25em;
+  color: var(--muted);
+  font: .875em/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
 /* Lightbox zoom follows the buttons and the wheel smoothly; a drag follows the pointer directly. */
 .lightbox-img {
   transition: transform 200ms var(--ease-out);

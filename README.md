@@ -21,6 +21,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Search:** press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the full text of every page. Matching words are highlighted in the results.
 - **Reading:** a table of contents that follows your scroll position, a link on every heading, an estimated reading time and a button that copies the page as Markdown.
 - **Markdown:** tables, GitHub-style callouts (`> [!NOTE]`), highlighted code, images, collapsible `<details>` blocks and links between pages.
+- **Diagrams:** a ` ```mermaid ` code block becomes a [Mermaid](https://mermaid.js.org) diagram in the site's colours. It follows the theme and opens in the lightbox. Extra layouts (ELK, tidy tree), ZenUML and icon packs can be turned on when needed. See [SCHEMA.md](SCHEMA.md#diagrams).
 - **Images:** click an image to open it in a lightbox, then zoom with the buttons, the mouse wheel or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd>, and drag to look around.
 - **Languages:** put a translation next to the original (`setup.md` and `setup.en.md`) and readers get a language switch. Pages without a translation fall back to the default language, with a notice.
 - **Preferences:** readers choose a light, dark or system theme and a text size, and can collapse the sidebar. The choices are remembered.
@@ -62,7 +63,7 @@ mada is meant to be pointed at a folder and left running, so it is strict about 
 
 ### Browser
 
-Readers need a modern browser with internet access. The viewer loads its libraries (Alpine.js, markdown-it, DOMPurify, MiniSearch, Lucide icons, highlight.js and Tailwind) from the jsDelivr CDN, and the Inter font from Google Fonts. Each script is pinned to an exact version and checked with a hash.
+Readers need a modern browser with internet access. The viewer loads its libraries (Alpine.js, markdown-it, DOMPurify, MiniSearch, Lucide icons, highlight.js and Tailwind) from the jsDelivr CDN, and the Inter font from Google Fonts. Mermaid comes from the same CDN, only for pages that have a diagram. Each script is pinned to an exact version and checked with a hash. See [Libraries](#libraries) for what each one does and its license.
 
 ---
 
@@ -204,6 +205,7 @@ Open the address in a browser. Add more `.md` files and folders, and the page sh
 | `--name <text>` | no | the folder name | The site name in the sidebar, the browser tab and the sign-in page. Overrides `name` in `mada.json`. Quote a name with spaces: `--name "Team Handbook"`. |
 | `--favicon <path>` | no | mada's icon | The browser tab icon: an image in the served folder (relative to it) or an `https://` address. Overrides `favicon` in `mada.json`. mada stops with a message if the file is not in the folder. |
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
+| `--mermaid-addons <list>` | no | none | Extra diagram features, comma-separated: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. Each loads only on pages that use it. Overrides `mermaidAddons` in `mada.json`. See [Diagram add-ons](SCHEMA.md#diagram-add-ons). |
 | `-h`, `--help` | no | none | Show usage information. |
 | `-v`, `--version` | no | none | Show the version. |
 
@@ -219,6 +221,7 @@ mada build docs --out site      # write ./docs as a static site to ./site
 mada . --sidebar-labels filename  # label the sidebar with file and folder names
 mada docs --name "Team Handbook"  # show the site as "Team Handbook"
 mada docs --favicon img/icon.png  # use ./docs/img/icon.png as the tab icon
+mada docs --mermaid-addons elk,logos  # allow the ELK layout and brand logos in diagrams
 mada build docs --publish       # a static site that search engines may index
 mada docs --password            # ask for a password, then serve ./docs behind it
 mada docs --remove-password     # remove the password, then serve ./docs openly
@@ -277,6 +280,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `indexing` | `false` | `true` lets search engines index the site, like `--publish`. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |
+| `mermaidAddons` | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. `--mermaid-addons` overrides it for one run. |
 | `password` | none | Written by `--password`: a hash, never the password. Don't edit it by hand. |
 
 Each setting is explained with examples in [SCHEMA.md](SCHEMA.md#the-settings-file-madajson).
@@ -371,6 +375,7 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 ├── lib/
 │   ├── site.js           folder scan, mada.json settings and the rules for which files are served
 │   ├── live.js           watches the folder and tells open pages when it changes
+│   ├── cache.js          keeps settings, the sidebar and compressed files in memory until they change
 │   └── auth.js           password hashing, sign-in sessions and the sign-in page
 ├── serve/
 │   ├── index.html        the viewer page
@@ -381,6 +386,33 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 ├── SCHEMA.md             how to write pages, folders and mada.json
 └── package.json          version, the mada command and npm scripts
 ```
+
+---
+
+## Libraries
+
+The server uses only what comes with Node.js. Everything below runs in the reader's browser. Nothing is copied into this repository: the scripts load from the jsDelivr CDN and the font from Google Fonts, each script pinned to an exact version and checked with a hash.
+
+| Library | Used for | License |
+| --- | --- | --- |
+| [Alpine.js](https://alpinejs.dev) | Makes the viewer interactive: sidebar, search box, theme and text-size controls, lightbox. | MIT |
+| [markdown-it](https://github.com/markdown-it/markdown-it) | Turns each page's Markdown into HTML. | MIT |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | Cleans that HTML before it is shown, removing scripts, `<style>` blocks and form fields. | MPL-2.0 or Apache-2.0 |
+| [MiniSearch](https://lucaong.github.io/minisearch/) | Full-text search across every page. | MIT |
+| [Lucide](https://lucide.dev) | Interface icons, and the page and folder icons set in front matter. | ISC |
+| [highlight.js](https://highlightjs.org) | Syntax highlighting in code blocks. | BSD-3-Clause |
+| [Tailwind CSS](https://tailwindcss.com) | Lays out and styles the viewer (its in-browser build). | MIT |
+| [Mermaid](https://mermaid.js.org) | Draws ` ```mermaid ` diagrams. Loaded only for pages that have one. | MIT |
+| [Mermaid ELK layout](https://www.npmjs.com/package/@mermaid-js/layout-elk) | The `elk` diagram add-on. It includes [elkjs](https://github.com/kieler/elkjs). | MIT; elkjs is EPL-2.0 or GPL-3.0-or-later |
+| [Mermaid tidy-tree layout](https://www.npmjs.com/package/@mermaid-js/layout-tidy-tree) | The `tidy-tree` diagram add-on. | MIT |
+| [Mermaid ZenUML](https://www.npmjs.com/package/@mermaid-js/mermaid-zenuml) | The `zenuml` diagram add-on. | MIT |
+| [Logos](https://icon-sets.iconify.design/logos/) (Iconify) | The `logos` icon pack for diagrams. | CC0-1.0 |
+| [Material Design Icons](https://pictogrammers.com/library/mdi/) (Iconify) | The `mdi` icon pack for diagrams. | Apache-2.0 |
+| [Inter](https://rsms.me/inter/) | The font of the interface and the pages. | SIL OFL 1.1 |
+
+The diagram add-ons load only when `mermaidAddons` turns them on and a page uses them.
+
+The versions are pinned in [serve/index.html](serve/index.html), and Mermaid's and the add-ons' in [serve/assets/app.js](serve/assets/app.js) (`MERMAID_URL`, `MERMAID_ADDONS`).
 
 ---
 

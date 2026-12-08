@@ -24,6 +24,22 @@ Work through these steps in order. Tick each one on the checklist that hangs nex
 > [!WARNING]
 > The group head and steam wand are very hot once the machine is on. Use a dry cloth and never point the steam wand at anyone.
 
+The espresso machine is the step that most often holds up opening. From switching it on to the first good shot, it goes like this:
+
+```mermaid
+flowchart TD
+    accTitle: Getting the espresso machine ready
+    on[Switch the machine on] --> green{Indicator green?}
+    green -- Not yet --> wait[Wait five more minutes]
+    wait --> green
+    green -- Yes --> flush[Flush the group head]
+    flush --> shot[Pull a test shot]
+    shot --> time{25 to 30 seconds?}
+    time -- No --> grind[Adjust the grinder]
+    grind --> shot
+    time -- Yes --> ready([Ready to open])
+```
+
 ## Bar Hygiene
 
 Before the first customer arrives, make sure the bar surfaces are clean and dry.

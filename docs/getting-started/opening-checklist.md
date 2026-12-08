@@ -24,6 +24,22 @@ Kerjakan langkah berikut secara berurutan. Beri tanda pada lembar periksa yang t
 > [!WARNING]
 > *Group head* dan *steam wand* sangat panas setelah mesin menyala. Gunakan lap kering dan jangan pernah mengarahkan *steam wand* kepada orang lain.
 
+Mesin espreso adalah langkah yang paling sering membuat pembukaan terlambat. Alurnya, sejak mesin dinyalakan hingga seduhan pertama yang tepat, adalah sebagai berikut:
+
+```mermaid
+flowchart TD
+    accTitle: Menyiapkan mesin espreso
+    on[Nyalakan mesin] --> green{Indikator hijau?}
+    green -- Belum --> wait[Tunggu lima menit lagi]
+    wait --> green
+    green -- Ya --> flush[Bilas group head]
+    flush --> shot[Buat seduhan uji]
+    shot --> time{25 sampai 30 detik?}
+    time -- Tidak --> grind[Setel gilingan]
+    grind --> shot
+    time -- Ya --> ready([Siap dibuka])
+```
+
 ## Kebersihan Bar
 
 Pastikan permukaan bar bersih dan kering sebelum pelanggan pertama datang.
