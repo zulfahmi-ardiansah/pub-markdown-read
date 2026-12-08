@@ -88,7 +88,7 @@ npm downloads the repository and installs the command under the name `mada`. Che
 | With the full git URL | `npm install -g git+https://github.com/zulfahmi-ardiansah/pub-markdown-read.git` |
 | With pnpm | `pnpm add -g github:zulfahmi-ardiansah/pub-markdown-read` |
 
-> **Note:** npm doesn't update a GitHub install by itself. To get the newest version later, run the install command again.
+> **Note:** npm doesn't update a GitHub install by itself. See [Update mada](#update-mada).
 
 ### Install it in a project
 
@@ -120,6 +120,39 @@ Then run it with `npx mada docs`, or add scripts to your `package.json`:
 **To make the packed file**, run `npm pack` from the repository root. It creates `mada-0.1.0.tgz`, about 50 kB, holding the command, the viewer, README.md and SCHEMA.md.
 
 > **Note:** with `npm link`, every change you make to the mada folder applies at once. A packed file gives a fixed copy; install a new file to update it.
+
+### Update mada
+
+npm doesn't update a GitHub install by itself. To move to a newer version, check what you have, then run the update for the way you installed it.
+
+**1. Check the installed version.**
+
+```bash
+mada --version
+```
+
+**2. See which versions exist.** Every release is a git tag, such as `v0.1.0`. List them with:
+
+```bash
+git ls-remote --tags https://github.com/zulfahmi-ardiansah/pub-markdown-read
+```
+
+**3. Update.**
+
+| You installed it… | Update with |
+| --- | --- |
+| Globally from GitHub (latest) | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read` |
+| Globally, a released version | `npm install -g github:zulfahmi-ardiansah/pub-markdown-read#v0.2.0` (the new tag) |
+| Globally with pnpm | `pnpm add -g github:zulfahmi-ardiansah/pub-markdown-read` |
+| In a project | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read#v0.2.0` |
+| With `npm link`, or from a local folder | `git pull` inside the mada folder |
+| From a packed file | `npm install -g /path/to/mada-0.2.0.tgz` (the new file) |
+
+Running the install command again replaces the old version; there is no need to uninstall first. Run `mada --version` afterwards to confirm.
+
+> **Note:** in a project, the update changes `package.json` and `package-lock.json`. Commit both, so teammates get the new version with a plain `npm install`.
+
+**To remove mada**, run `npm uninstall -g mada` (or `npm uninstall mada` inside a project).
 
 ---
 
