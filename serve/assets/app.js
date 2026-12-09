@@ -272,6 +272,8 @@ const CALLOUT_ICONS = {
 let md = null; // markdown-it instance, created in init()
 const textCache = new Map(); // `${lang}:${path}` -> Promise<{ text, usedLang }>
 const searchIndexes = new Map(); // lang -> Promise<MiniSearch>
+const SEARCH_LIMIT = 20; // results shown
+const SEARCH_PER_PAGE = 3; // sections of one page among them
 let signOutOpener = null; // the element that opened the sign-out confirmation
 let lightboxOpener = null; // the page image or diagram the lightbox shows, which gets focus back on close
 let lightboxDrag = null; // { startX, startY, x, y } while an enlarged image is dragged
@@ -339,6 +341,44 @@ function mdToText(src) {
     .replace(/\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/* ---------- search terms ---------- */
+const EDGE_PUNCT = /^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu;
+const INNER_PUNCT = /[\p{P}\p{S}]+/u;
+
+/**
+ * Index words. A word joined by punctuation, such as a code like ADM-FT-01-01-001 or a name like e-mail,
+ * is kept whole and also split into its parts, so a search finds it either way.
+ */
+function indexTokens(text) {
+  const out = [];
+  for (const chunk of text.split(/[\s\p{Z}]+/u)) {
+    const word = chunk.replace(EDGE_PUNCT, '');
+    if (!word) continue;
+    const parts = word.split(INNER_PUNCT).filter(Boolean);
+    if (parts.length > 1) out.push(word);
+    out.push(...parts);
+  }
+  return out;
+}
+
+/* Query words: a joined word stays whole, so ADM-FT-01-01-001 asks for that code, not for "01" anywhere. */
+function queryTokens(text) {
+  return text.split(/[\s\p{Z}]+/u).map((w) => w.replace(EDGE_PUNCT, '')).filter(Boolean);
+}
+
+/* Typing mistakes are forgiven only in plain words of five letters or more; codes and numbers must match. */
+const searchFuzzy = (term) => (term.length >= 5 && !/[\d\p{P}]/u.test(term) ? 0.2 : false);
+/* A bare number matches only itself, not every longer number that starts with it. */
+const searchPrefix = (term) => !/^\d+$/.test(term);
+
+/* A regular expression for whole-word matches of the given index terms, longest first. */
+function termsPattern(terms) {
+  const words = [...new Set(terms.filter(Boolean))]
+    .sort((a, b) => b.length - a.length)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return words.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${words.join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
 }
 
 /* decodeURIComponent that returns the input unchanged on a malformed escape such as "%zz". */
@@ -1551,9 +1591,17 @@ function app() {
         this.search.loading = true;
         const p = (async () => {
           const ms = new MiniSearch({
-            fields: ['pageTitle', 'heading', 'text'],
+            // title: the page's own heading, which can differ from pageTitle, the label the sidebar shows.
+            fields: ['pageTitle', 'title', 'heading', 'text'],
             storeFields: ['path', 'pageTitle', 'heading', 'h', 'text'],
-            searchOptions: { boost: { pageTitle: 3, heading: 2 }, prefix: true, fuzzy: 0.2, combineWith: 'AND' },
+            tokenize: indexTokens,
+            searchOptions: {
+              tokenize: queryTokens,
+              boost: { pageTitle: 3, title: 3, heading: 2 },
+              prefix: searchPrefix,
+              fuzzy: searchFuzzy,
+              combineWith: 'AND',
+            },
           });
           const docs = [];
           await Promise.all(this.pageList.map(async (page) => {
@@ -1575,6 +1623,7 @@ function app() {
       const pageTitle = meta.title ? String(meta.title) : this.titleIn(page.title, lang);
       const slug = makeSlugger();
       let inFence = false;
+      let title = meta.title ? String(meta.title) : '';
       let cur = { heading: null, h: null, lines: [] };
       const sections = [cur];
       for (const line of body.split('\n')) {
@@ -1586,6 +1635,7 @@ function app() {
             const id = slug(text);
             if (m[1].length <= 3) {
               const isTitle = m[1].length === 1;
+              if (isTitle && !title) title = text;
               cur = { heading: isTitle ? null : text, h: isTitle ? null : id, lines: [] };
               sections.push(cur);
               continue;
@@ -1594,11 +1644,14 @@ function app() {
         }
         cur.lines.push(line);
       }
+      // Indexed only when it adds something: counting the same title twice would outweigh the text.
+      if (title === pageTitle) title = '';
       return sections
         .map((s, i) => ({
           id: `${page.path}::${i}`,
           path: page.path,
           pageTitle,
+          title,
           heading: s.heading,
           h: s.h,
           text: mdToText(s.lines.join('\n')),
@@ -1614,7 +1667,16 @@ function app() {
       const lang = this.lang;
       const ms = await this.ensureIndex();
       if (lang !== this.lang || q !== this.search.query.trim()) return;
-      const hits = ms.search(q).slice(0, 20);
+      // At most three sections of one page, so a single long page cannot fill the list.
+      const perPage = new Map();
+      const hits = [];
+      for (const r of ms.search(q)) {
+        const n = perPage.get(r.path) || 0;
+        if (n >= SEARCH_PER_PAGE) continue;
+        perPage.set(r.path, n + 1);
+        hits.push(r);
+        if (hits.length >= SEARCH_LIMIT) break;
+      }
       this.search.results = hits.map((r) => ({
         id: r.id,
         href: this.href(r.path, r.h ? { h: r.h } : {}),
@@ -1625,20 +1687,16 @@ function app() {
       }));
       this.search.active = 0;
     },
+    /* A piece of the section's text around its first match, with the matched words (whole words only) marked. */
     snippet(text, terms) {
       if (!text) return '';
-      const lower = text.toLowerCase();
-      let at = -1;
-      for (const term of terms) {
-        const i = lower.indexOf(term.toLowerCase());
-        if (i >= 0 && (at < 0 || i < at)) at = i;
-      }
-      const start = Math.max(0, at - 50);
+      const pattern = termsPattern(terms);
+      const first = pattern ? text.search(pattern) : -1;
+      const start = Math.max(0, first - 50);
       const s = (start > 0 ? '…' : '') + text.slice(start, start + 160) + (start + 160 < text.length ? '…' : '');
-      const words = terms.filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      if (!words.length) return escapeHtml(s);
+      if (!pattern) return escapeHtml(s);
       // Odd pieces of the split are the matches.
-      return s.split(new RegExp(`(${words.join('|')})`, 'gi'))
+      return s.split(pattern)
         .map((part, i) => (i % 2 ? `<mark class="hit">${escapeHtml(part)}</mark>` : escapeHtml(part)))
         .join('');
     },
