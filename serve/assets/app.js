@@ -108,6 +108,9 @@ function normalizeConfig(cfg) {
     liveReload: cfg.liveReload === true, // set by `mada` while serving; never in a static build
     protected: cfg.protected === true, // the site has a password (mada --password)
     mermaidAddons: Array.isArray(cfg.mermaidAddons) ? cfg.mermaidAddons.filter((n) => MERMAID_ADDONS[n]) : [],
+    // Header texts, lower-cased, whose columns stay on one line ("nowrapColumns" in mada.json).
+    nowrapColumns: new Set((Array.isArray(cfg.nowrapColumns) ? cfg.nowrapColumns : [])
+      .map((h) => String(h).trim().toLowerCase()).filter(Boolean)),
     buildId: '',
   };
 }
@@ -157,6 +160,8 @@ const LABELS = {
     manifestErrorBody: 'Periksa apakah mada.json di folder dokumen berisi JSON yang valid, lalu muat ulang halaman. Untuk situs statis, jalankan kembali mada build.',
     fileProtocol: 'Halaman ini dibuka sebagai file://. Browser memblokir fetch dari file lokal, jalankan server statis, misalnya: npx serve .',
     toggleSidebar: 'Buka/tutup sidebar',
+    collapseAll: 'Tutup semua bagian',
+    expandAll: 'Buka semua bagian',
     openMenu: 'Buka menu',
     closeMenu: 'Tutup menu',
     themeLight: 'Tema terang',
@@ -224,6 +229,8 @@ const LABELS = {
     manifestErrorBody: 'Check that mada.json in the docs folder is valid JSON, then reload. For a static site, run mada build again.',
     fileProtocol: 'This page was opened as file://. Browsers block fetch from local files; run a static server, for example: npx serve .',
     toggleSidebar: 'Toggle sidebar',
+    collapseAll: 'Collapse all sections',
+    expandAll: 'Expand all sections',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     themeLight: 'Light theme',
@@ -346,6 +353,37 @@ function encodePath(p) {
 }
 
 /* Lucide icon as SVG markup ("chevron-right" or "ChevronRight"); '' for an unknown name. Cached. */
+/**
+ * Marks the cells of a table's "nowrapColumns" with the class nowrap, so they stay on one line. A column
+ * is found by its header text (case ignored). Positions count colspan, so a raw HTML table with merged
+ * cells still lines up; rowspan is not followed.
+ */
+function markNowrapColumns(table, headers) {
+  const columnsOf = (row) => {
+    const out = [];
+    let col = 0;
+    for (const cell of row.cells) {
+      const span = Math.max(1, cell.colSpan || 1);
+      out.push({ cell, from: col, to: col + span });
+      col += span;
+    }
+    return out;
+  };
+  const headRow = table.tHead ? table.tHead.rows[0] : table.rows[0];
+  if (!headRow) return;
+  const picked = new Set();
+  for (const { cell, from, to } of columnsOf(headRow)) {
+    if (cell.tagName !== 'TH' || !headers.has(cell.textContent.trim().toLowerCase())) continue;
+    cell.classList.add('nowrap');
+    for (let c = from; c < to; c++) picked.add(c);
+  }
+  if (!picked.size) return;
+  for (const row of table.rows) {
+    if (row === headRow) continue;
+    for (const { cell, from } of columnsOf(row)) if (picked.has(from)) cell.classList.add('nowrap');
+  }
+}
+
 function icon(name, size = 16, strokeWidth = 1.75) {
   if (!name || !window.lucide) return '';
   const key = `${name}:${size}:${strokeWidth}`;
@@ -908,6 +946,16 @@ function app() {
       this.openFolders[key] = !this.openFolders[key];
       this.saveFolders();
     },
+    get hasFolders() { return Object.keys(this.folderTitles).length > 0; },
+    get anyFolderOpen() { return Object.keys(this.folderTitles).some((k) => this.openFolders[k]); },
+    /* One button for both: with any section open it closes them all, otherwise it opens them all. */
+    toggleAllFolders() {
+      const open = !this.anyFolderOpen;
+      const next = {};
+      if (open) for (const k of Object.keys(this.folderTitles)) next[k] = true;
+      this.openFolders = next;
+      this.saveFolders();
+    },
     saveFolders() {
       try { sessionStorage.setItem(STORE.folders, JSON.stringify(this.openFolders)); } catch (e) {}
     },
@@ -1176,7 +1224,9 @@ function app() {
         }
       });
 
+      const nowrap = this.site.nowrapColumns;
       root.querySelectorAll('table').forEach((table) => {
+        if (nowrap.size) markNowrapColumns(table, nowrap);
         const wrap = document.createElement('div');
         wrap.className = 'table-wrap';
         table.replaceWith(wrap);

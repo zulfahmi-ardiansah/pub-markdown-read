@@ -239,6 +239,7 @@ mada keeps a small record of each background site, and its output, in `~/.mada/r
 | `--favicon <path>` | no | mada's icon | The browser tab icon: an image in the served folder (relative to it) or an `https://` address. Overrides `favicon` in `mada.json`. mada stops with a message if the file is not in the folder. |
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `--mermaid-addons <list>` | no | none | Extra diagram features, comma-separated: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. Each loads only on pages that use it. Overrides `mermaidAddons` in `mada.json`. See [Diagram add-ons](SCHEMA.md#diagram-add-ons). |
+| `--nowrap-columns <list>` | no | none | Table columns that stay on one line, named by their header text, comma-separated, case ignored: `--nowrap-columns "No,Code,Priority"`. Overrides `nowrapColumns` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
 | `-v`, `--version` | no | none | Show the version. |
 
@@ -256,6 +257,7 @@ mada . --sidebar-labels filename  # label the sidebar with file and folder names
 mada docs --name "Team Handbook"  # show the site as "Team Handbook"
 mada docs --favicon img/icon.png  # use ./docs/img/icon.png as the tab icon
 mada docs --mermaid-addons elk,logos  # allow the ELK layout and brand logos in diagrams
+mada docs --nowrap-columns "No,Code"  # keep the No and Code columns of tables on one line
 mada build docs --publish       # a static site that search engines may index
 mada docs --password            # ask for a password, then serve ./docs behind it
 mada docs --remove-password     # remove the password, then serve ./docs openly
@@ -315,6 +317,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |
 | `mermaidAddons` | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. `--mermaid-addons` overrides it for one run. |
+| `nowrapColumns` | none | Table columns that stay on one line, named by their header text. `--nowrap-columns` overrides it for one run. |
 | `password` | none | Written by `--password`: a hash, never the password. Don't edit it by hand. |
 
 Each setting is explained with examples in [SCHEMA.md](SCHEMA.md#the-settings-file-madajson).

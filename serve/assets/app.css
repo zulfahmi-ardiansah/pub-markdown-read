@@ -150,7 +150,7 @@ html { scroll-behavior: smooth; }
 .doc > :first-child { margin-top: 0; }
 .doc > :last-child { margin-bottom: 0; }
 /* Reading measure: running text stays near 72 characters; tables, code and callouts use the full column. */
-.doc > p, .doc > ul, .doc > ol, .doc > blockquote, .doc > h2, .doc > h3, .doc > h4, .doc > details { max-width: 72ch; }
+/* .doc > p, .doc > ul, .doc > ol, .doc > blockquote, .doc > h2, .doc > h3, .doc > h4, .doc > details { max-width: 72ch; } */
 .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 {
   color: var(--fg-strong);
   font-weight: 600;
@@ -206,7 +206,8 @@ html { scroll-behavior: smooth; }
   list-style: decimal;
   padding-left: 1.625em;
 }
-.doc li { margin: 0; }
+.doc li { margin: 0px 0px 5px 0px; }
+.doc li:last-child { margin: 0px; }
 .doc ol > li { padding-left: .375em; }
 .doc li > ul, .doc li > ol { margin: 0; }
 .doc li > p { margin: .75em 0; }
@@ -321,8 +322,11 @@ html { scroll-behavior: smooth; }
   border-radius: 8px;
   overflow-x: auto;
   margin: 2em 0;
+  /* max-width: 100%;
+  width: fit-content; */
 }
 .doc table {
+  /* max-width: 100%; */
   width: 100%;
   border-collapse: collapse;
   font-size: .875em;
@@ -341,6 +345,8 @@ html { scroll-behavior: smooth; }
   white-space: nowrap;
   border-bottom: 1px solid var(--border);
 }
+/* Columns named in "nowrapColumns" (mada.json) stay on one line; the table scrolls sideways instead. */
+.doc td.nowrap { white-space: nowrap; }
 .doc tr + tr td { border-top: 1px solid var(--border); }
 .doc tbody tr:hover td { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 
@@ -403,7 +409,7 @@ html { scroll-behavior: smooth; }
    Page header follows the reading size: title 1.75x, lede 1.125x (28px and 18px at a 16px base). */
 .page-title {
   font-size: calc(var(--content) * 1.75);
-  line-height: 1.2;
+  line-height: 1.5;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }

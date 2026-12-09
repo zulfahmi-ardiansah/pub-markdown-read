@@ -73,6 +73,9 @@ Options
                     extra Mermaid features, comma-separated: elk, tidy-tree (layouts),
                     zenuml (diagram), logos, mdi (icon packs); each loads only on pages
                     that use it; overrides "mermaidAddons" in mada.json
+      --nowrap-columns <list>
+                    table columns that stay on one line, by header text, comma-separated
+                    (case ignored); overrides "nowrapColumns" in mada.json
   -h, --help        show this help
   -v, --version     show the version
 
@@ -166,6 +169,11 @@ function parseArgs(argv) {
         // An empty list ("") switches off add-ons named in mada.json for this run.
         const list = takeValue();
         opts.overrides.mermaidAddons = site.resolveMermaidAddons({ mermaidAddons: list }, (msg) => fail(`--mermaid-addons: ${msg}`));
+        break;
+      }
+      case '--nowrap-columns': {
+        // An empty list ("") switches off columns named in mada.json for this run.
+        opts.overrides.nowrapColumns = site.resolveNowrapColumns({ nowrapColumns: takeValue() });
         break;
       }
       default:

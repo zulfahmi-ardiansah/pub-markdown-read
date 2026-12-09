@@ -223,6 +223,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "sidebarLabels": "title",
   "indexing": true,
   "mermaidAddons": ["elk", "logos"],
+  "nowrapColumns": ["No", "Code", "Priority"],
   "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
   "labels": { "en": { "search": "Find" } }
 }
@@ -240,6 +241,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
 | `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
 | `mermaidAddons` | list of names | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. See [Diagram add-ons](#diagram-add-ons). The `--mermaid-addons` option overrides it for one run. |
+| `nowrapColumns` | list of header texts | none | Table columns whose cells stay on one line, such as short codes, numbers and dates. A column is picked by its header text, case ignored, in every table of the site. A table that grows too wide scrolls sideways. On a site with two languages, list both headers: `["Code", "Kode"]`. The `--nowrap-columns` option overrides it for one run. |
 | `password` | text (a hash) | none | Set with `--password` and removed with `--remove-password`. mada stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](README.md#password-protection). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |
