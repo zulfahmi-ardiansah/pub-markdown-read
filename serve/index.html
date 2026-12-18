@@ -162,7 +162,7 @@
     </div>
 
     <!-- Tree -->
-    <nav x-ref="sidebarNav" class="flex-1 overflow-y-auto px-3 pb-4" :class="modules.length ? 'mt-1' : 'mt-4'" :aria-label="L.navLabel">
+    <nav x-ref="sidebarNav" class="flex-1 overflow-y-auto px-3 pb-4" :class="modules.length ? 'mt-2' : 'mt-4'" :aria-label="L.navLabel">
       <ul>
         <template x-for="row in visibleRows" :key="row.key">
           <li class="py-0.5" :style="guideStyle(row.depth)">
