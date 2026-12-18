@@ -111,14 +111,14 @@
         </span>
         <span x-show="site.version && !site.versionBelow" class="shrink-0 text-xs leading-5 text-shell-muted" x-text="site.version"></span>
       </a>
-      <button type="button" class="grid size-[44px] place-items-center rounded-lg text-shell-muted hover:bg-white/10 hover:text-white lg:hidden"
+      <button type="button" class="grid size-9 place-items-center rounded-lg text-shell-muted hover:bg-white/10 hover:text-white lg:hidden"
               @click="drawerOpen = false" :aria-label="L.closeMenu" x-html="icon('x', 18)"></button>
     </div>
 
     <!-- Search, and one button that collapses or expands every section of the tree below. -->
     <div class="flex gap-2 px-4">
       <button type="button" @click="openSearch()"
-              class="flex h-[44px] min-w-0 flex-1 items-center gap-3 rounded-lg bg-white/[0.08] px-3 text-sm text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white lg:h-9">
+              class="flex h-9 min-w-0 flex-1 items-center gap-3 rounded-lg bg-white/[0.08] px-3 text-sm text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white">
         <span x-html="icon('search', 16)"></span>
         <span x-text="L.search"></span>
         <span class="ml-auto hidden items-center gap-1 sm:flex" aria-hidden="true">
@@ -128,7 +128,7 @@
       </button>
       <button type="button" x-show="hasFolders" @click="toggleAllFolders()"
               :aria-label="anyFolderOpen ? L.collapseAll : L.expandAll" :title="anyFolderOpen ? L.collapseAll : L.expandAll"
-              class="grid size-[44px] shrink-0 place-items-center rounded-lg bg-white/[0.08] text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white lg:size-9"
+              class="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[0.08] text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white"
               x-html="icon(anyFolderOpen ? 'chevrons-down-up' : 'chevrons-up-down', 16)"></button>
     </div>
 
@@ -139,7 +139,7 @@
       <!-- Grouped with the search above; its icon, text and arrow share the columns of the rows below. -->
       <button type="button" x-ref="modulesBtn" @click="modulesOpen = !modulesOpen" :aria-expanded="modulesOpen.toString()"
               aria-controls="modules-panel" :aria-label="L.switchModule + ': ' + moduleOption.title" :title="L.switchModule"
-              class="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium leading-5 text-white ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/[0.08] lg:min-h-9"
+              class="flex min-h-9 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium leading-5 text-white ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/[0.08]"
               :class="modulesOpen ? 'bg-white/[0.08]' : ''">
         <span class="flex h-5 items-center text-accent-shell" x-html="icon(moduleOption.icon, 16)"></span>
         <span class="min-w-0 flex-1 text-pretty" x-text="moduleOption.title"></span>
@@ -153,7 +153,7 @@
           <template x-for="m in moduleOptions" :key="m.key">
             <li>
               <a :href="m.href" @click="modulesOpen = false" :aria-current="m.key === moduleOption.key ? 'true' : null"
-                 class="group flex min-h-[44px] items-center gap-2.5 rounded-lg px-2.5 text-sm text-body transition-colors hover:bg-surface aria-[current]:font-medium aria-[current]:text-ink lg:min-h-9">
+                 class="group flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-body transition-colors hover:bg-surface aria-[current]:font-medium aria-[current]:text-ink">
                 <span class="flex w-4 shrink-0 text-muted group-aria-[current]:text-accent" x-html="icon(m.icon, 16)"></span>
                 <span class="min-w-0 flex-1" x-text="m.title"></span>
                 <span class="text-accent" x-show="m.key === moduleOption.key" x-html="icon('check', 14)"></span>
@@ -177,13 +177,13 @@
                      : 'text-shell-fg hover:bg-white/[0.08] hover:text-white'">
                 <a :href="href(row.path)" @click="onFolderLink($event, row)" :style="indentStyle(row.depth)"
                    :data-active="row.path === page.path" :aria-current="row.path === page.path ? 'page' : null"
-                   class="flex min-h-[44px] min-w-0 flex-1 items-start gap-3 rounded-lg py-3 lg:min-h-0 lg:py-2">
+                   class="flex min-w-0 flex-1 items-start gap-3 rounded-lg py-2">
                   <span x-show="row.icon" class="flex h-5 items-center" :class="row.path === page.path ? 'text-accent-shell' : 'text-shell-muted'" x-html="icon(row.icon)"></span>
                   <span class="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]" x-text="t(row.title)"></span>
                 </a>
                 <button type="button" @click="toggleFolder(row.key)" :aria-expanded="!!openFolders[row.key]"
                         :aria-label="t(row.title)"
-                        class="flex min-h-[44px] w-[44px] shrink-0 items-center justify-end rounded-lg pr-3 text-shell-muted/60 hover:text-white lg:min-h-9 lg:w-8">
+                        class="flex min-h-9 w-8 shrink-0 items-center justify-end rounded-lg pr-3 text-shell-muted/60 hover:text-white">
                   <span class="flex transition-transform duration-150" :class="openFolders[row.key] ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
                 </button>
               </div>
@@ -191,7 +191,7 @@
             <template x-if="row.folder && !row.path">
               <button type="button" @click="toggleFolder(row.key)" :style="indentStyle(row.depth)"
                       :aria-expanded="!!openFolders[row.key]"
-                      class="flex min-h-[44px] w-full items-start gap-3 rounded-lg py-3 pr-3 text-left text-sm leading-5 text-shell-fg transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2">
+                      class="flex w-full items-start gap-3 rounded-lg py-2 pr-3 text-left text-sm leading-5 text-shell-fg transition-colors hover:bg-white/[0.08] hover:text-white">
                 <span x-show="row.icon" class="flex h-5 items-center text-shell-muted" x-html="icon(row.icon)"></span>
                 <span class="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]" x-text="t(row.title)"></span>
                 <span class="flex h-5 items-center text-shell-muted/60 transition-transform duration-150"
@@ -202,7 +202,7 @@
               <a :href="href(row.path)" :style="indentStyle(row.depth)"
                  :data-active="row.path === page.path"
                  :aria-current="row.path === page.path ? 'page' : null"
-                 class="relative flex min-h-[44px] items-start gap-3 rounded-lg py-3 pr-3 text-sm leading-5 transition-colors lg:min-h-0 lg:py-2"
+                 class="relative flex items-start gap-3 rounded-lg py-2 pr-3 text-sm leading-5 transition-colors"
                  :class="row.path === page.path
                    ? 'bg-accent-shell/15 font-medium text-white ring-1 ring-inset ring-accent-shell/20 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent-shell'
                    : 'text-shell-fg hover:bg-white/[0.08] hover:text-white'">
@@ -227,7 +227,7 @@
           <p class="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted" x-text="L.theme"></p>
           <template x-for="opt in themeOptions" :key="opt.value">
             <button type="button" role="radio" :aria-checked="(themePref === opt.value).toString()" @click="setTheme(opt.value)"
-                    class="group grid min-h-[44px] w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface aria-checked:font-medium aria-checked:text-ink lg:min-h-9">
+                    class="group grid min-h-9 w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface aria-checked:font-medium aria-checked:text-ink">
               <span class="size-1.5 rounded-full group-aria-checked:bg-ink"></span>
               <span class="text-muted group-aria-checked:text-ink" x-html="icon(opt.icon, 16)"></span>
               <span x-text="opt.short"></span>
@@ -238,7 +238,7 @@
           <p class="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted" x-text="L.language"></p>
           <template x-for="l in site.langs" :key="l">
             <button type="button" role="radio" :aria-checked="(l === lang).toString()" @click="setLang(l)" :lang="l"
-                    class="group grid min-h-[44px] w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface aria-checked:font-medium aria-checked:text-ink lg:min-h-9">
+                    class="group grid min-h-9 w-full grid-cols-[0.375rem_1rem_1fr] items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-body transition-colors hover:bg-surface aria-checked:font-medium aria-checked:text-ink">
               <span class="size-1.5 rounded-full group-aria-checked:bg-ink"></span>
               <span class="text-center text-[0.6875rem] font-semibold uppercase text-muted group-aria-checked:text-ink" x-text="l"></span>
               <span x-text="nativeLangName(l)"></span>
@@ -249,14 +249,14 @@
           <span class="text-sm" x-text="L.textSize"></span>
           <div class="flex items-center">
             <button type="button" @click="stepFont(-1)" :disabled="!canShrink" :aria-label="L.textSmaller" :title="L.textSmaller"
-                    class="grid size-[44px] place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent lg:size-9"
+                    class="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                     x-html="icon('a-arrow-down', 16)"></button>
             <button type="button" @click="setFontScale(1)" :aria-label="L.textReset + ' (' + fontPercent + ')'" :title="L.textReset"
-                    class="h-[44px] min-w-12 rounded-lg px-1 text-sm font-medium tabular-nums transition-colors hover:bg-surface lg:h-9"
+                    class="h-9 min-w-12 rounded-lg px-1 text-sm font-medium tabular-nums transition-colors hover:bg-surface"
                     :class="fontScale === 1 ? 'text-muted' : 'text-accent'"
                     x-text="fontPercent"></button>
             <button type="button" @click="stepFont(1)" :disabled="!canGrow" :aria-label="L.textLarger" :title="L.textLarger"
-                    class="grid size-[44px] place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent lg:size-9"
+                    class="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                     x-html="icon('a-arrow-up', 16)"></button>
           </div>
         </div>
@@ -265,7 +265,7 @@
 
       <div class="flex items-center gap-1">
         <button type="button" x-ref="prefsBtn" @click="prefsOpen = !prefsOpen" :aria-expanded="prefsOpen.toString()" aria-controls="prefs-panel"
-                class="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-lg p-3 text-left text-sm leading-5 transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2"
+                class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm leading-5 transition-colors hover:bg-white/[0.08] hover:text-white"
                 :class="prefsOpen ? 'bg-white/[0.08] text-white' : 'text-shell-fg'">
           <span class="flex h-5 items-center text-shell-muted" x-html="icon('settings-2', 16)"></span>
           <span class="min-w-0 flex-1 truncate" x-text="L.preferences"></span>
@@ -274,7 +274,7 @@
         <!-- Only on a password-protected site: signing out asks first (see the dialog below). -->
         <button type="button" x-show="site.protected" @click="prefsOpen = false; askSignOut()"
                 :aria-label="L.signOut" :title="L.signOut" aria-haspopup="dialog"
-                class="grid size-[44px] shrink-0 place-items-center rounded-lg text-shell-muted transition-colors hover:bg-white/[0.08] hover:text-white lg:size-9"
+                class="grid size-9 shrink-0 place-items-center rounded-lg text-shell-muted transition-colors hover:bg-white/[0.08] hover:text-white"
                 x-html="icon('log-out', 16)"></button>
       </div>
     </div>
@@ -287,7 +287,7 @@
 
       <!-- Top bar -->
       <header x-ref="topbar" class="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-line bg-sheet/85 px-3 backdrop-blur-md sm:px-4 lg:px-5">
-        <button type="button" class="grid size-[44px] place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink lg:hidden"
+        <button type="button" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink lg:hidden"
                 @click="drawerOpen = true" :aria-label="L.openMenu" x-html="icon('menu', 20)"></button>
         <button type="button" class="hidden size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink lg:grid"
                 @click="toggleCollapsed()" :aria-label="L.toggleSidebar" :aria-expanded="!collapsed" x-html="icon('panel-left', 18)"></button>
@@ -297,7 +297,7 @@
           <ol class="flex min-w-0 items-center gap-1 text-sm">
             <li class="shrink-0">
               <a :href="homeHref" :aria-label="L.home" :title="L.home"
-                 class="grid size-[44px] place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:size-8"
+                 class="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink"
                  x-html="icon('house', 16)"></a>
             </li>
             <template x-for="(c, i) in crumbs" :key="c.key">
@@ -312,7 +312,7 @@
         </nav>
 
         <button type="button" @click="openSearch()" :aria-label="L.search"
-                class="grid size-[44px] place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+                class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
                 :class="collapsed ? 'lg:size-9' : 'lg:hidden'" x-html="icon('search', 18)"></button>
       </header>
 
@@ -368,11 +368,11 @@
                   </p>
                   <div class="mt-6 flex flex-wrap items-center gap-2">
                     <a :href="homeHref"
-                       class="inline-flex h-[44px] items-center gap-2 rounded-md bg-accent px-3 text-[0.8125rem] font-medium text-sheet transition-opacity hover:opacity-90 lg:h-8">
+                       class="inline-flex h-8 items-center gap-2 rounded-md bg-accent px-3 text-[0.8125rem] font-medium text-sheet transition-opacity hover:opacity-90">
                       <span x-html="icon('house', 14)"></span><span x-text="L.backHome"></span>
                     </a>
                     <button type="button" @click="openSearch()"
-                            class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface lg:h-8">
+                            class="inline-flex h-8 items-center gap-2 rounded-md border border-line bg-sheet px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
                       <span class="text-muted" x-html="icon('search', 14)"></span><span x-text="L.searchDocs"></span>
                       <kbd class="hidden rounded border border-line bg-surface px-1 font-sans text-[0.6875rem] text-muted lg:inline">Ctrl K</kbd>
                     </button>
@@ -408,17 +408,17 @@
                   <p x-show="page.description" class="page-lede mt-4 text-muted" x-text="page.description"></p>
                   <div class="mt-6 flex flex-wrap items-center gap-2">
                     <button type="button" @click="copyMarkdown()"
-                            class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 lg:h-8 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
+                            class="inline-flex h-8 items-center gap-2 rounded-md border border-line bg-sheet px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
                       <span :class="copied ? 'text-success' : 'text-muted'" x-html="icon(copied ? 'check' : 'copy', 14)"></span>
                       <span x-text="copied ? L.copied : L.copyMarkdown"></span>
                     </button>
                     <!-- The whole module as a document: "download" in its meta.json -->
                     <a x-show="downloadHref" :href="downloadHref" download :title="L.downloadDocument + ': ' + moduleOption.title"
-                       class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 lg:h-8 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
+                       class="inline-flex h-8 items-center gap-2 rounded-md border border-line bg-sheet px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
                       <span class="text-success" x-html="icon('download', 14)"></span>
                       <span x-text="L.downloadDocument"></span>
                     </a>
-                    <span x-show="readingMinutes" class="inline-flex h-[44px] items-center gap-2 px-2 lg:h-8 text-[0.8125rem] text-muted">
+                    <span x-show="readingMinutes" class="inline-flex h-8 items-center gap-2 text-[0.8125rem] text-muted sm:px-2">
                       <span x-html="icon('clock', 14)"></span><span x-text="readingText()"></span>
                     </span>
                   </div>
@@ -542,10 +542,10 @@
       <p id="sign-out-body" class="mt-2 text-sm leading-relaxed text-body" x-text="L.signOutBody.replace('{name}', site.name)"></p>
       <div class="mt-6 flex justify-end gap-2">
         <button type="button" x-ref="signOutCancel" @click="closeSignOut()" :disabled="signingOut"
-                class="min-h-[44px] rounded-lg px-4 text-sm font-medium text-body ring-1 ring-line transition-colors hover:bg-surface hover:text-ink lg:min-h-9"
+                class="min-h-9 rounded-lg px-4 text-sm font-medium text-body ring-1 ring-line transition-colors hover:bg-surface hover:text-ink"
                 x-text="L.cancel"></button>
         <button type="button" @click="signOut()" :disabled="signingOut"
-                class="min-h-[44px] rounded-lg bg-accent px-4 text-sm font-medium text-sheet transition-opacity hover:opacity-90 disabled:opacity-60 lg:min-h-9"
+                class="min-h-9 rounded-lg bg-accent px-4 text-sm font-medium text-sheet transition-opacity hover:opacity-90 disabled:opacity-60"
                 x-text="L.signOut"></button>
       </div>
     </div>
@@ -612,10 +612,10 @@
     <span class="text-accent" x-html="icon('refresh-cw', 15)"></span>
     <span class="flex-1" x-text="L.folderChanged"></span>
     <button type="button" @click="refresh()"
-            class="inline-flex h-[44px] items-center rounded-md bg-accent px-3 text-[0.8125rem] font-medium text-sheet transition-opacity hover:opacity-90 lg:h-8"
+            class="inline-flex h-8 items-center rounded-md bg-accent px-3 text-[0.8125rem] font-medium text-sheet transition-opacity hover:opacity-90"
             x-text="L.refresh"></button>
     <button type="button" @click="folderChanged = false" :aria-label="L.dismiss" :title="L.dismiss"
-            class="grid size-[44px] place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-ink lg:size-8"
+            class="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-ink"
             x-html="icon('x', 15)"></button>
   </div>
 </div>
