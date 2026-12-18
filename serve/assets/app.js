@@ -94,7 +94,9 @@ function normalizeConfig(cfg) {
     name: cfg.name || '', // empty: the root folder name from docs.json is used (see setupManifest)
     logo: typeof logo === 'string' ? logo : (logo.light || logo.dark || ''),
     logoDark: typeof logo === 'string' ? '' : (logo.dark || ''),
+    shortName: cfg.shortName ? String(cfg.shortName) : '', // for the sidebar; empty: the name
     showName: cfg.showName !== undefined ? !!cfg.showName : !cfg.logo,
+    logoSize: Math.min(64, Math.max(16, Number(cfg.logoSize) || 30)), // height in px
     favicon: cfg.favicon || '',
     fontSize: Math.min(24, Math.max(12, Number(cfg.fontSize) || DEFAULT_FONT_SIZE)),
     accent,
@@ -112,6 +114,8 @@ function normalizeConfig(cfg) {
     nowrapColumns: new Set((Array.isArray(cfg.nowrapColumns) ? cfg.nowrapColumns : [])
       .map((h) => String(h).trim().toLowerCase()).filter(Boolean)),
     version: cfg.version ? String(cfg.version) : '',
+    // Under the name only when there is a name to sit under.
+    versionBelow: cfg.versionPosition === 'below' && (cfg.showName !== undefined ? !!cfg.showName : !cfg.logo),
     subtitleFromParagraph: cfg.subtitleFromParagraph !== false,
     buildId: '',
   };
@@ -829,7 +833,7 @@ function app() {
     },
     get multiLang() { return this.site.langs.length > 1; },
     get monogram() {
-      const letter = (this.site.name || '?').trim().charAt(0);
+      const letter = (this.site.shortName || this.site.name || '?').trim().charAt(0);
       return letter.toUpperCase();
     },
     /* Folder path of the current page; each folder links to its first page. */

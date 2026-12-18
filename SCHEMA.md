@@ -304,8 +304,11 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 ```json
 {
   "name": "Team Handbook",
+  "shortName": "Handbook",
   "version": "v2.1",
+  "versionPosition": "beside",
   "logo": { "light": "img/logo.svg", "dark": "img/logo-white.svg" },
+  "logoSize": 30,
   "showName": true,
   "favicon": "img/favicon.png",
   "color": { "light": "#005eb8", "dark": "#5aa7f5" },
@@ -326,8 +329,11 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | Key | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `name` | text | the folder name | The site name, shown in the sidebar and the browser tab. Its first letter is used as the logo when there is no `logo`. The `--name` option overrides it for one run. |
-| `version` | text | none | A short label next to the site name, such as a version. |
+| `shortName` | text | `name` | A shorter name for the sidebar only. The browser tab and the sign-in page keep `name`. Not used in a run with `--name`. |
+| `version` | text | none | A short label with the site name, such as a version. |
+| `versionPosition` | `"beside"` or `"below"` | `"beside"` | Whether `version` sits next to the name or on a line under it. Without a name next to the logo, it is always beside. |
 | `logo` | path, or `light` and `dark` paths | none | An image shown in place of the letter tile. |
+| `logoSize` | number | `30` | The height of the logo in the sidebar in pixels, from 16 to 64. A very wide logo is limited by its width instead. |
 | `showName` | `true` or `false` | `true` without a logo, `false` with one | Whether the name is shown next to the logo. Set it to `false` when the logo already contains the name. |
 | `favicon` | path | mada's icon | The small icon in the browser tab. SVG, PNG and ICO all work. The `--favicon` option overrides it for one run. |
 | `color` | colour, or `light` and `dark` colours | blue | The accent colour of links, highlights and the active page. |

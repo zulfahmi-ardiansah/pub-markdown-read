@@ -307,7 +307,9 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | Setting | Default | Description |
 | --- | --- | --- |
 | `name` | the folder name | Site name in the sidebar and the browser tab. `--name` overrides it for one run. |
+| `shortName` | `name` | A shorter name for the sidebar. The browser tab keeps `name`. |
 | `logo` | none | Image shown instead of the letter tile. Can differ for light and dark themes. |
+| `logoSize` | `30` | Height of the logo in the sidebar, in pixels, from 16 to 64. |
 | `showName` | `true` without a logo | Show the name next to the logo. |
 | `favicon` | mada's icon | Browser tab icon. `--favicon` overrides it for one run. |
 | `color` | blue | Accent colour for links and highlights, for light and dark themes. |
@@ -316,7 +318,8 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `sidebarLabels` | `"title"` | `"filename"` labels the sidebar with file and folder names instead of titles. |
 | `sidebarCompact` | `false` | `true` shows a folder with one page as that page, and opens a section's `index.md` from its own row. |
 | `exclude` | none | Files and folders that are neither shown nor served. |
-| `version` | none | A short label next to the site name. |
+| `version` | none | A short label with the site name. |
+| `versionPosition` | `"beside"` | Where the version sits: `"beside"` the name or `"below"` it. |
 | `indexing` | `false` | `true` lets search engines index the site, like `--publish`. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |

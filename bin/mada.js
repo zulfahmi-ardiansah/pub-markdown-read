@@ -159,6 +159,7 @@ function parseArgs(argv) {
         const name = takeValue().trim();
         if (!name) fail('--name needs some text.');
         opts.overrides.name = name;
+        opts.overrides.shortName = undefined; // it would hide the new name in the sidebar
         break;
       }
       case '--favicon': opts.overrides.favicon = takeValue(); break;

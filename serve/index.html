@@ -99,16 +99,17 @@
     <div class="flex items-center gap-3 px-4 pb-4 pt-5">
       <a href="#/" class="-m-1 flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1">
         <template x-if="logoSrc">
-          <img :src="logoSrc" alt="" class="h-8 w-auto max-w-[9rem] shrink-0 object-contain">
+          <img :src="logoSrc" alt="" class="w-auto max-w-[9rem] shrink-0 object-contain" :style="`height:${site.logoSize}px`">
         </template>
         <template x-if="!logoSrc">
           <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-shell-primary text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)]"
                 x-text="monogram" aria-hidden="true"></span>
         </template>
         <span class="min-w-0" x-show="site.showName || !logoSrc">
-          <span class="block truncate text-sm font-semibold leading-5 text-white" x-text="site.name"></span>
+          <span class="block truncate text-sm font-semibold leading-5 text-white" x-text="site.shortName || site.name" :title="site.name"></span>
+          <span x-show="site.version && site.versionBelow" class="block truncate text-xs leading-4 text-shell-muted" x-text="site.version"></span>
         </span>
-        <span x-show="site.version" class="shrink-0 text-xs leading-5 text-shell-muted" x-text="site.version"></span>
+        <span x-show="site.version && !site.versionBelow" class="shrink-0 text-xs leading-5 text-shell-muted" x-text="site.version"></span>
       </a>
       <button type="button" class="grid size-[44px] place-items-center rounded-lg text-shell-muted hover:bg-white/10 hover:text-white lg:hidden"
               @click="drawerOpen = false" :aria-label="L.closeMenu" x-html="icon('x', 18)"></button>
