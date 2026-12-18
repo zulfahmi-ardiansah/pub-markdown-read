@@ -240,6 +240,7 @@ mada keeps a small record of each background site, and its output, in `~/.mada/r
 | `--sidebar-labels <mode>` | no | `title` | `title` shows page and section titles in the sidebar; `filename` shows the file names (without `.md`) and folder names as they are. Overrides `sidebarLabels` in `mada.json`. |
 | `--mermaid-addons <list>` | no | none | Extra diagram features, comma-separated: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. Each loads only on pages that use it. Overrides `mermaidAddons` in `mada.json`. See [Diagram add-ons](SCHEMA.md#diagram-add-ons). |
 | `--nowrap-columns <list>` | no | none | Table columns that stay on one line, named by their header text, comma-separated, case ignored: `--nowrap-columns "No,Code,Priority"`. Overrides `nowrapColumns` in `mada.json`. |
+| `--no-live-reload` | no | off | Don't show open pages the refresh notice when files change. Edits still appear when a page is reloaded. Overrides `liveReload` in `mada.json`. |
 | `--no-paragraph-subtitle` | no | off | Keep a page's first paragraph in the page instead of showing it under the title. A subtitle from front matter still shows. Overrides `subtitleFromParagraph` in `mada.json`. |
 | `-h`, `--help` | no | none | Show usage information. |
 | `-v`, `--version` | no | none | Show the version. |
@@ -325,6 +326,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `labels` | built in | Replace any interface text, per language. |
 | `mermaidAddons` | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. `--mermaid-addons` overrides it for one run. |
 | `nowrapColumns` | none | Table columns that stay on one line, named by their header text. `--nowrap-columns` overrides it for one run. |
+| `liveReload` | `true` | `false` hides the refresh notice that open pages show when files change, like `--no-live-reload`. |
 | `subtitleFromParagraph` | `true` | `false` keeps a page's first paragraph in the page instead of showing it under the title, like `--no-paragraph-subtitle`. |
 | `password` | none | Written by `--password`: a hash, never the password. Don't edit it by hand. |
 

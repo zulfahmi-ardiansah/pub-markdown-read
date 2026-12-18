@@ -76,6 +76,9 @@ Options
       --nowrap-columns <list>
                     table columns that stay on one line, by header text, comma-separated
                     (case ignored); overrides "nowrapColumns" in mada.json
+      --no-live-reload
+                    don't offer open pages a refresh when files in the folder change;
+                    overrides "liveReload" in mada.json
       --no-paragraph-subtitle
                     keep the first paragraph in the page instead of showing it under the
                     title; overrides "subtitleFromParagraph" in mada.json
@@ -169,6 +172,7 @@ function parseArgs(argv) {
         opts.overrides.sidebarLabels = mode;
         break;
       }
+      case '--no-live-reload': opts.overrides.liveReload = !flag(); break;
       case '--no-paragraph-subtitle': opts.overrides.subtitleFromParagraph = !flag(); break;
       case '--mermaid-addons': {
         // An empty list ("") switches off add-ons named in mada.json for this run.
@@ -338,6 +342,11 @@ function sendFile(req, res, file, type, headers) {
   });
 }
 
+/* Whether open pages are told about changes. The folder is watched either way, which keeps the sidebar fresh. */
+function offersRefresh(settings, watcher) {
+  return watcher.enabled && settings.liveReload !== false;
+}
+
 function createHandler(root, opts, watcher, sidebar, initialSettings) {
   const { overrides } = opts;
   const gate = auth.createGate();
@@ -406,9 +415,9 @@ function createHandler(root, opts, watcher, sidebar, initialSettings) {
       });
     }
     if (pathname === '/config.json') {
-      return sendJson(req, res, { ...site.viewerConfig(settings, root), liveReload: watcher.enabled }, headers);
+      return sendJson(req, res, { ...site.viewerConfig(settings, root), liveReload: offersRefresh(settings, watcher) }, headers);
     }
-    if (pathname === live.LIVE_PATH && watcher.enabled) return watcher.connect(req, res, headers);
+    if (pathname === live.LIVE_PATH && offersRefresh(settings, watcher)) return watcher.connect(req, res, headers);
     if (pathname === '/docs.json') {
       const { body, encoded } = sidebar.get(settings);
       return send(req, res, 200, body, { ...headers, 'Content-Type': 'application/json; charset=utf-8' }, encoded);
@@ -488,7 +497,8 @@ function serve(opts) {
     console.log(`\n  ${count(scan.pageCount, 'page')}, ${count(scan.folderCount, 'folder')}, languages ${scan.langs.join(', ')}`);
     hiddenNote(scan.hiddenPages);
     if (!scan.pageCount) console.log('  No .md files found yet; add some and reload.');
-    console.log(watcher.enabled
+    if (settings.liveReload === false) console.log('  Live reload is off: reload the page to see edits.');
+    else console.log(watcher.enabled
       ? '  Watching for changes: open pages offer a refresh when files change.'
       : `  Not watching for changes (${watcher.reason}); reload the page to see edits.`);
     console.log(`  ${indexingNote(settings)}`);
