@@ -111,7 +111,9 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html, .sheet { scroll-behavior: auto; }
 }
-:root { --sidebar-width: 19.5rem; }
+:root { --sidebar-width: 19.5rem; --heading-offset: 4.5rem; }
+/* Below xl the "On this page" bar sits under the top bar. */
+@media (max-width: 1279.98px) { :root { --heading-offset: 6.5rem; } }
 .sidebar nav {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, .14) transparent;
@@ -166,7 +168,7 @@ html { scroll-behavior: smooth; }
 .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 {
   color: var(--fg-strong);
   font-weight: 600;
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: var(--heading-offset);
   letter-spacing: -.015em;
   text-wrap: balance;
 }
@@ -504,10 +506,15 @@ mark.hit {
 
 /* A long table of contents scrolls without a scrollbar; the faded edges show that there is more. */
 .toc-box {
+  --fade-top: 1.75rem;
+  --fade-bottom: 3.5rem;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.75rem, #000 calc(100% - 3.5rem), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 1.75rem, #000 calc(100% - 3.5rem), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
 }
+/* In the panel under the top bar the fades are as small as its padding, so a short list has no empty space. */
+.toc-box.toc-box-bar { --fade-top: .5rem; --fade-bottom: .5rem; }
+.toc-bar-btn.toc-bar-btn:focus-visible { outline-offset: -3px; } /* edge to edge, so the ring goes inside */
 .toc-box::-webkit-scrollbar { display: none; }
 
 /* Table of contents: the accent follows the sections in view along the line. */

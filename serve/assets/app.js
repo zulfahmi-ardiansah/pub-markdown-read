@@ -711,6 +711,7 @@ function app() {
     folderChanged: false, // mada reported a change in the folder; the page offers a refresh
     activeIds: [],
     tocPath: '',
+    tocOpen: false, // the list in the bar of small screens
     thumb: { start: 0, length: 0 },
     headingEls: [],
     spyQueued: false,
@@ -728,7 +729,8 @@ function app() {
       window.addEventListener('keydown', (e) => this.onGlobalKey(e));
       // Width changes (window resize, sidebar collapse) can make a pager title start or stop wrapping.
       new ResizeObserver(() => { if (!this.sidebarMoving) this.fitPager(); }).observe(this.$refs.sheet);
-      if (this.$refs.toc) new ResizeObserver(() => this.updateThumb()).observe(this.$refs.toc);
+      const tocSize = new ResizeObserver(() => this.updateThumb());
+      [this.$refs.toc, this.$refs.tocBarList].forEach((list) => tocSize.observe(list));
       if (document.fonts) document.fonts.ready.then(() => this.fitPager());
       window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
         this.wide = e.matches;
@@ -1179,6 +1181,7 @@ function app() {
       this.page = emptyPage(path, this.lang);
       this.activeIds = [];
       this.headingEls = [];
+      this.tocOpen = false;
       this.openAncestors(path);
       let result;
       try {
@@ -1655,8 +1658,8 @@ function app() {
       const hs = this.headingEls;
       const article = this.$refs.article;
       if (!hs.length || !article) { this.activeIds = []; return; }
-      const bar = this.$refs.topbar;
-      const top = (bar ? bar.getBoundingClientRect().bottom : 0) + 24, bottom = window.innerHeight;
+      const bars = [this.$refs.topbar, this.$refs.tocBar].filter((el) => el && el.offsetHeight);
+      const top = Math.max(0, ...bars.map((el) => el.getBoundingClientRect().bottom)) + 24, bottom = window.innerHeight;
       const end = article.getBoundingClientRect().bottom;
       const active = [];
       hs.forEach((el, i) => {
@@ -1667,10 +1670,21 @@ function app() {
       this.activeIds = active;
       this.$nextTick(() => this.updateThumb());
     },
+    /* The section being read, and how far down the list the reader is, in percent. */
+    get tocCurrent() {
+      return this.page.toc.find((item) => this.activeIds.includes(item.id)) || null;
+    },
+    get tocProgress() {
+      const { toc } = this.page;
+      const last = toc.reduce((at, item, i) => (this.activeIds.includes(item.id) ? i : at), -1);
+      return toc.length ? Math.round(((last + 1) / toc.length) * 100) : 0;
+    },
     updateThumb() {
-      const list = this.$refs.toc;
-      const line = this.$refs.tocLine;
-      const all = list ? [...list.querySelectorAll('[data-toc]')] : [];
+      // Two lists, one visible at most: the column on the right, or the bar's panel on smaller screens.
+      const inBar = !this.$refs.toc.offsetHeight;
+      const list = inBar ? this.$refs.tocBarList : this.$refs.toc;
+      const line = inBar ? this.$refs.tocBarLine : this.$refs.tocLine;
+      const all = [...list.querySelectorAll('[data-toc]')];
       if (!all.length || !list.offsetHeight) { this.tocPath = ''; this.thumb = { start: 0, length: 0 }; return; }
       // The line keeps the same distance to the text at every depth, and bends where the depth changes.
       const BEND = 7;
@@ -1707,7 +1721,7 @@ function app() {
       this.thumb = { start, length: along(end.bends ? end.bend - BEND : end.bottom) - start };
       const first = active[0].el, last = end.el;
       // A long list scrolls by itself: keep the current headings in sight.
-      const box = this.$refs.tocBox;
+      const box = inBar ? this.$refs.tocBarBox : this.$refs.tocBox;
       const boxRect = box.getBoundingClientRect();
       const above = first.getBoundingClientRect().top - boxRect.top - 64;
       const below = last.getBoundingClientRect().bottom - boxRect.bottom + 60;

@@ -316,6 +316,41 @@
                 :class="collapsed ? 'lg:size-9' : 'lg:hidden'" x-html="icon('search', 18)"></button>
       </header>
 
+      <!-- "On this page" where the column on the right has no room: the current section, and the list on demand. -->
+      <div x-ref="tocBar" class="sticky top-12 z-20 xl:hidden" x-show="page.status === 'ok' && page.toc.length" x-cloak
+           @click.outside="tocOpen = false" @keydown.escape.stop="if (tocOpen) { tocOpen = false; $refs.tocBtn.focus(); }">
+        <button type="button" x-ref="tocBtn" @click="tocOpen = !tocOpen" :aria-expanded="tocOpen.toString()" aria-controls="toc-panel"
+                :aria-label="L.onThisPage + (tocCurrent ? ': ' + tocCurrent.text : '')"
+                class="toc-bar-btn flex h-10 w-full items-center gap-2.5 border-b border-line px-5 text-left text-[0.8125rem] backdrop-blur-md transition-colors sm:px-8 lg:px-10"
+                :class="tocOpen ? 'bg-sheet text-ink' : 'bg-sheet/85 text-muted'">
+          <svg class="size-4 shrink-0 -rotate-90" viewBox="0 0 16 16" fill="none" stroke-width="2" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" class="stroke-line"></circle>
+            <circle cx="8" cy="8" r="6.5" class="toc-thumb stroke-accent" pathLength="100" :style="`stroke-dasharray:${tocProgress}px 200px`"></circle>
+          </svg>
+          <span class="min-w-0 flex-1 truncate" x-text="tocOpen || !tocCurrent ? L.onThisPage : tocCurrent.text"></span>
+          <span class="shrink-0 text-muted transition-transform duration-200" :class="tocOpen ? 'rotate-180' : ''" x-html="icon('chevron-down', 16)"></span>
+        </button>
+        <div id="toc-panel" x-show="tocOpen" x-transition.opacity.duration.150ms
+             class="absolute inset-x-0 top-full border-b border-line bg-sheet shadow-lg shadow-black/10">
+          <nav x-ref="tocBarBox" class="toc-box toc-box-bar max-h-[60vh] overflow-y-auto px-5 py-2 sm:px-8 lg:px-10" :aria-label="L.onThisPage">
+            <div class="relative ml-[0.4375rem]" x-ref="tocBarList">
+              <svg class="pointer-events-none absolute inset-0 h-full w-full overflow-visible" fill="none" aria-hidden="true">
+                <path x-ref="tocBarLine" class="stroke-line" :d="tocPath"></path>
+                <path class="toc-thumb stroke-accent" stroke-width="2" :d="tocPath"
+                      :style="`stroke-dasharray:0 ${thumb.start}px ${thumb.length}px 99999px;opacity:${thumb.length ? 1 : 0}`"></path>
+              </svg>
+              <template x-for="item in page.toc" :key="item.id">
+                <a :href="href(page.path, { h: item.id })" :data-toc="item.id" @click="tocOpen = false"
+                   class="block py-2 text-[0.8125rem] leading-snug transition-colors"
+                   :class="[['pl-[1.1875rem]', 'pl-8', 'pl-11'][item.depth],
+                            activeIds.includes(item.id) ? 'font-medium text-accent' : 'text-muted hover:text-ink']"
+                   x-text="item.text"></a>
+              </template>
+            </div>
+          </nav>
+        </div>
+      </div>
+
       <div class="relative">
         <div class="bg-grid pointer-events-none absolute inset-x-0 top-0 h-80" aria-hidden="true"></div>
 
