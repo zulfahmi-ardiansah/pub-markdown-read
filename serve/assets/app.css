@@ -111,9 +111,21 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html, .sheet { scroll-behavior: auto; }
 }
+:root { --sidebar-width: 19.5rem; }
 .sidebar nav {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, .14) transparent;
+}
+/* On desktop the scrollbar lives inside the list's 1rem right margin, always reserved, so a long list
+   keeps its rows in line with the search above and the preferences below. */
+@media (min-width: 1024px) {
+  .sidebar nav { scrollbar-gutter: stable; padding-right: calc(1rem - 8px); } /* Firefox: a thin scrollbar is about 8px */
+  @supports selector(::-webkit-scrollbar) {
+    .sidebar nav { scrollbar-width: auto; scrollbar-color: auto; padding-right: calc(1rem - 6px); }
+    .sidebar nav::-webkit-scrollbar { width: 6px; }
+    .sidebar nav::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(255, 255, 255, .14); }
+    .sidebar nav::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .28); }
+  }
 }
 
 /* Keyboard focus, everywhere. */
@@ -463,7 +475,7 @@ mark.hit {
       visibility 0s;
   }
   .sidebar.is-collapsed {
-    margin-left: calc(0.75rem - 18rem);
+    margin-left: calc(0.75rem - var(--sidebar-width));
     opacity: 0;
     visibility: hidden;
     transition:
