@@ -502,11 +502,17 @@ mark.hit {
   transform: translateY(100%);
 }
 
-/* Table of contents: the accent bar follows the sections in view. A 1px bar scaled to the section
-   height, so moving it never triggers layout. */
+/* A long table of contents scrolls without a scrollbar; the faded edges show that there is more. */
+.toc-box {
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.75rem, #000 calc(100% - 3.5rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 1.75rem, #000 calc(100% - 3.5rem), transparent);
+}
+.toc-box::-webkit-scrollbar { display: none; }
+
+/* Table of contents: the accent follows the sections in view along the line. */
 .toc-thumb {
-  transform-origin: top;
-  transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+  transition: stroke-dasharray 200ms var(--ease-out), opacity 200ms var(--ease-out);
 }
 
 /* A new page fades in so content does not teleport; opacity only, too quick to slow reading. */

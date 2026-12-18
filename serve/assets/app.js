@@ -706,7 +706,8 @@ function app() {
     signingOut: false,
     folderChanged: false, // mada reported a change in the folder; the page offers a refresh
     activeIds: [],
-    thumb: { top: 0, height: 0 },
+    tocPath: '',
+    thumb: { start: 0, length: 0 },
     headingEls: [],
     spyQueued: false,
     search: { open: false, query: '', loading: false, results: [], active: 0 },
@@ -723,6 +724,7 @@ function app() {
       window.addEventListener('keydown', (e) => this.onGlobalKey(e));
       // Width changes (window resize, sidebar collapse) can make a pager title start or stop wrapping.
       new ResizeObserver(() => { if (!this.sidebarMoving) this.fitPager(); }).observe(this.$refs.sheet);
+      if (this.$refs.toc) new ResizeObserver(() => this.updateThumb()).observe(this.$refs.toc);
       if (document.fonts) document.fonts.ready.then(() => this.fitPager());
       window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
         this.wide = e.matches;
@@ -1663,16 +1665,48 @@ function app() {
     },
     updateThumb() {
       const list = this.$refs.toc;
-      if (!list || !this.activeIds.length) { this.thumb = { top: 0, height: 0 }; return; }
-      const items = [...list.querySelectorAll('[data-toc]')].filter((el) => this.activeIds.includes(el.dataset.toc));
-      if (!items.length) { this.thumb = { top: 0, height: 0 }; return; }
-      const first = items[0], last = items[items.length - 1];
-      this.thumb = { top: first.offsetTop, height: last.offsetTop + last.offsetHeight - first.offsetTop };
+      const line = this.$refs.tocLine;
+      const all = list ? [...list.querySelectorAll('[data-toc]')] : [];
+      if (!all.length || !list.offsetHeight) { this.tocPath = ''; this.thumb = { start: 0, length: 0 }; return; }
+      // The line keeps the same distance to the text at every depth, and bends where the depth changes.
+      const BEND = 7;
+      const base = parseFloat(getComputedStyle(all[0]).paddingLeft);
+      const rows = all.map((el) => ({
+        el, top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight,
+        x: 1 + parseFloat(getComputedStyle(el).paddingLeft) - base,
+      }));
+      let d = `M${rows[0].x} ${rows[0].top}`;
+      rows.forEach((row, i) => {
+        const next = rows[i + 1];
+        row.bends = Boolean(next) && next.x !== row.x;
+        if (!row.bends) { d += `V${next ? next.top : row.bottom}`; return; }
+        const y = row.bend = (row.bottom + next.top) / 2;
+        d += `V${y - BEND}C${row.x} ${y} ${next.x} ${y} ${next.x} ${y + BEND}`;
+      });
+      this.tocPath = d;
+      line.setAttribute('d', d); // measured below, before Alpine writes it
+      const active = rows.filter((row) => this.activeIds.includes(row.el.dataset.toc));
+      if (!active.length) { this.thumb = { start: 0, length: 0 }; return; }
+      // Distance along the line at a height; the line only ever goes down.
+      const total = line.getTotalLength();
+      const along = (y) => {
+        let lo = 0, hi = total;
+        while (hi - lo > 0.25) {
+          const mid = (lo + hi) / 2;
+          if (line.getPointAtLength(mid).y < y) lo = mid; else hi = mid;
+        }
+        return hi;
+      };
+      const before = rows[rows.indexOf(active[0]) - 1];
+      const end = active[active.length - 1];
+      const start = along(before && before.bends ? before.bend + BEND : active[0].top);
+      this.thumb = { start, length: along(end.bends ? end.bend - BEND : end.bottom) - start };
+      const first = active[0].el, last = end.el;
       // A long list scrolls by itself: keep the current headings in sight.
       const box = this.$refs.tocBox;
       const boxRect = box.getBoundingClientRect();
       const above = first.getBoundingClientRect().top - boxRect.top - 64;
-      const below = last.getBoundingClientRect().bottom - boxRect.bottom + 48;
+      const below = last.getBoundingClientRect().bottom - boxRect.bottom + 60;
       if (above < 0) box.scrollTop += above;
       else if (below > 0) box.scrollTop += Math.min(below, above);
     },

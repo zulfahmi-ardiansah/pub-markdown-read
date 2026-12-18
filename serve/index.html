@@ -414,7 +414,7 @@
                     <!-- The whole module as a document: "download" in its meta.json -->
                     <a x-show="downloadHref" :href="downloadHref" download :title="L.downloadDocument + ': ' + moduleOption.title"
                        class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 lg:h-8 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
-                      <span class="text-muted" x-html="icon('download', 14)"></span>
+                      <span class="text-success" x-html="icon('download', 14)"></span>
                       <span x-text="L.downloadDocument"></span>
                     </a>
                     <span x-show="readingMinutes" class="inline-flex h-[44px] items-center gap-2 px-2 lg:h-8 text-[0.8125rem] text-muted">
@@ -463,18 +463,22 @@
 
           <!-- ================= On this page ================= -->
           <aside class="hidden w-56 shrink-0 xl:block">
-            <div x-ref="tocBox" class="sticky top-12 max-h-[calc(100vh-4.5rem)] overflow-y-auto pb-8 pt-8 lg:pt-10" x-show="page.status === 'ok' && page.toc.length">
-              <p class="mb-3 flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">
+            <div x-ref="tocBox" class="toc-box sticky top-12 max-h-[calc(100vh-4.5rem)] overflow-y-auto pb-14 pt-8 lg:pt-10" x-show="page.status === 'ok' && page.toc.length">
+              <p class="mb-4 flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">
                 <span x-html="icon('text-align-start', 14)"></span><span x-text="L.onThisPage"></span>
               </p>
               <div class="relative" x-ref="toc">
-                <div class="absolute inset-y-0 left-0 w-px bg-line" aria-hidden="true"></div>
-                <div class="toc-thumb absolute left-0 top-0 h-px w-0.5 bg-accent" aria-hidden="true"
-                     :style="`transform:translateY(${thumb.top}px) scaleY(${thumb.height || 1});opacity:${thumb.height ? 1 : 0}`"></div>
-                <template x-for="item in page.toc" :key="item.id">
+                <!-- One line that steps in and out with the headings; the accent is a dash on the same path. -->
+                <svg class="pointer-events-none absolute inset-0 h-full w-full overflow-visible" fill="none" aria-hidden="true">
+                  <path x-ref="tocLine" class="stroke-line" :d="tocPath"></path>
+                  <path class="toc-thumb stroke-accent" stroke-width="2" :d="tocPath"
+                        :style="`stroke-dasharray:0 ${thumb.start}px ${thumb.length}px 99999px;opacity:${thumb.length ? 1 : 0}`"></path>
+                </svg>
+                <template x-for="(item, i) in page.toc" :key="item.id">
                   <a :href="href(page.path, { h: item.id })" :data-toc="item.id"
-                     class="block py-1 text-[0.8125rem] leading-snug transition-colors"
+                     class="block py-[0.3125rem] text-[0.8125rem] leading-snug transition-colors"
                      :class="[['pl-4', 'pl-7', 'pl-10'][item.depth],
+                              i && item.depth < page.toc[i - 1].depth ? 'mt-2' : '',
                               activeIds.includes(item.id) ? 'font-medium text-accent' : 'text-muted hover:text-ink']"
                      x-text="item.text"></a>
                 </template>
