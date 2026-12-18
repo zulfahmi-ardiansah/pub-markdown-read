@@ -1203,7 +1203,8 @@ function app() {
       document.title = this.site.name ? `${tabTitle} | ${this.site.name}` : tabTitle;
       this.$nextTick(() => {
         const article = this.$refs.article;
-        this.headingEls = article ? [...article.querySelectorAll('h2[id], h3[id]')] : [];
+        const listed = new Set(rendered.toc.map((item) => item.id));
+        this.headingEls = article ? [...article.querySelectorAll('h2[id], h3[id], h4[id]')].filter((el) => listed.has(el.id)) : [];
         if (h) this.scrollToHeading(h, false);
         else {
           this.$refs.sheet.scrollTo({ top: 0, behavior: 'instant' });
@@ -1232,6 +1233,7 @@ function app() {
       const tokens = md.parse(body, env);
       const slug = makeSlugger();
       const toc = [];
+      const parents = []; // levels of the headings around the current one
       for (let i = 0; i < tokens.length; i++) {
         const tok = tokens[i];
         if (tok.type !== 'heading_open') continue;
@@ -1239,7 +1241,11 @@ function app() {
         const id = slug(text);
         tok.attrSet('id', id);
         const level = Number(tok.tag.slice(1));
-        if ((level === 2 || level === 3) && tok.level === 0) toc.push({ id, text, level });
+        if (level < 2 || level > 4 || tok.level !== 0) continue;
+        // Indent by nesting, not by level, so a page that goes from ## straight to #### has no empty step.
+        while (parents.length && parents[parents.length - 1] >= level) parents.pop();
+        toc.push({ id, text, depth: parents.length });
+        parents.push(level);
       }
 
       // Title: front matter, else a leading H1 (which is then removed from the body).
@@ -1570,7 +1576,31 @@ function app() {
     scrollToHeading(id, smooth) {
       if (!id) return;
       const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+      if (!el) return;
+      const go = () => el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+      go();
+      // Images above the heading load late and push it down: load them now and stay on the heading
+      // until they are in, or until the reader moves.
+      if (this.stopJump) this.stopJump();
+      const article = this.$refs.article;
+      const late = article ? [...article.querySelectorAll('img')].filter((img) =>
+        !img.complete && (img.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) : [];
+      if (!late.length) return;
+      const jump = new AbortController();
+      const { signal } = jump;
+      this.stopJump = () => jump.abort();
+      ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((type) =>
+        window.addEventListener(type, this.stopJump, { signal, passive: true }));
+      let left = late.length;
+      const settle = () => {
+        if (el.isConnected) go();
+        if (--left === 0 || !el.isConnected) jump.abort();
+      };
+      late.forEach((img) => {
+        img.addEventListener('load', settle, { signal });
+        img.addEventListener('error', settle, { signal });
+        img.loading = 'eager';
+      });
     },
     /*
      * Up to four pages for the not-found screen: pages whose path or title shares a word with the
@@ -1638,6 +1668,13 @@ function app() {
       if (!items.length) { this.thumb = { top: 0, height: 0 }; return; }
       const first = items[0], last = items[items.length - 1];
       this.thumb = { top: first.offsetTop, height: last.offsetTop + last.offsetHeight - first.offsetTop };
+      // A long list scrolls by itself: keep the current headings in sight.
+      const box = this.$refs.tocBox;
+      const boxRect = box.getBoundingClientRect();
+      const above = first.getBoundingClientRect().top - boxRect.top - 64;
+      const below = last.getBoundingClientRect().bottom - boxRect.bottom + 48;
+      if (above < 0) box.scrollTop += above;
+      else if (below > 0) box.scrollTop += Math.min(below, above);
     },
 
     /* ---------- search ---------- */

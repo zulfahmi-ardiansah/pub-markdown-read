@@ -559,7 +559,7 @@ mada reports problems in the terminal or on the page:
 ## Tips for Good Docs
 
 - **Start every page with one sentence** saying what it covers. It becomes the subtitle by default and helps search.
-- **Use `##` for main sections and `###` below them.** These two levels appear in the "On this page" list.
+- **Use `##` for main sections, then `###` and `####` below them.** These three levels appear in the "On this page" list.
 - **Keep sections small.** About seven pages per section is easy to scan. Use sub-folders for more.
 - **Give every page and section an icon**, or none at all. A sidebar where only some items have icons looks uneven.
 - **Use `sidebarTitle` for long titles.** Keep the full title for the page and a short one for the sidebar.
