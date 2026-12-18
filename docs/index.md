@@ -1,5 +1,5 @@
 ---
-icon: house
+sidebarIcon: house
 ---
 
 # Selamat Datang

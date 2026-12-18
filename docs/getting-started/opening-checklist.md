@@ -1,9 +1,9 @@
 ---
 title: Daftar Periksa Pembukaan
-nav_title: Pembukaan
+sidebarTitle: Pembukaan
 description: Langkah membuka kedai setiap pagi, berurutan dari pintu hingga mesin kasir.
-icon: list-checks
-order: 1
+sidebarIcon: list-checks
+sidebarOrder: 1
 ---
 
 Pembukaan kedai dimulai empat puluh lima menit sebelum jam buka. Waktu tersebut cukup untuk memanaskan mesin espreso, menyetel gilingan, dan menyiapkan kas sebelum pelanggan pertama datang.

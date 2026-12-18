@@ -1,8 +1,8 @@
 ---
 title: Jadwal Kebersihan
 description: Hal yang dibersihkan, seberapa sering, dan siapa yang bertanggung jawab.
-icon: sparkles
-order: 1
+sidebarIcon: sparkles
+sidebarOrder: 1
 ---
 
 Alat yang bersih menjaga rasa minuman tetap stabil dan memperpanjang umur mesin. Jadwal berikut membagi pekerjaan kebersihan menjadi tugas harian dan mingguan agar tidak menumpuk pada satu hari.

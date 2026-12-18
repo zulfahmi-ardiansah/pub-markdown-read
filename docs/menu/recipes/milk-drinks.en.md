@@ -1,8 +1,8 @@
 ---
 title: Milk Drinks
 description: Steaming milk and building coffee with milk, lattes and cappuccinos.
-icon: milk
-order: 2
+sidebarIcon: milk
+sidebarOrder: 2
 ---
 
 More than half of the orders at Kafe Lentera are milk drinks. Their taste and texture depend on how the milk is steamed, so every barista needs to master the steps on this page.

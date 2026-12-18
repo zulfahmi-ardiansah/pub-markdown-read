@@ -1,8 +1,8 @@
 ---
 title: Peran dalam Tim
 description: Pembagian tugas setiap posisi, jadwal shif, dan cara serah terima.
-icon: users
-order: 2
+sidebarIcon: users
+sidebarOrder: 2
 ---
 
 Setiap shif di Kafe Lentera dijalankan oleh empat posisi. Pembagian tugas yang jelas membuat pesanan tetap lancar pada jam sibuk dan memudahkan anggota tim baru mengetahui kepada siapa harus bertanya.

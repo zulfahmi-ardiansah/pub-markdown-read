@@ -111,6 +111,7 @@ function normalizeConfig(cfg) {
     // Header texts, lower-cased, whose columns stay on one line ("nowrapColumns" in mada.json).
     nowrapColumns: new Set((Array.isArray(cfg.nowrapColumns) ? cfg.nowrapColumns : [])
       .map((h) => String(h).trim().toLowerCase()).filter(Boolean)),
+    subtitleFromParagraph: cfg.subtitleFromParagraph !== false,
     buildId: '',
   };
 }
@@ -289,8 +290,18 @@ const diagramSources = new WeakMap(); // diagram block -> its Mermaid source
 
 /* ---------- Helpers ---------- */
 
-/* Split a "---" YAML-style front-matter block (flat key: value pairs only) from the Markdown body. */
+/* Older front matter names, still read when the new one is missing or empty. Keep this list and
+   parseFrontMatter in step with lib/site.js. */
+const OLDER_KEYS = {
+  nav_title: 'sidebarTitle',
+  icon: 'sidebarIcon',
+  order: 'sidebarOrder',
+  folder_title: 'folderTitle',
+  folder_icon: 'folderIcon',
+  folder_order: 'folderOrder',
+};
 
+/* Split a "---" YAML-style front-matter block (flat key: value pairs only) from the Markdown body. */
 function parseFrontMatter(src) {
   src = src.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const m = src.match(/^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
@@ -300,10 +311,15 @@ function parseFrontMatter(src) {
     const kv = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
     if (!kv) continue;
     let v = kv[2].trim();
-    if (/^(['"]).*\1$/.test(v)) v = v.slice(1, -1);
+    const quoted = v.match(/^(['"])(.*?)\1(?:\s+#.*)?$/);
+    if (!quoted) v = v.replace(/(?:^|\s+)#.*$/, ''); // a comment after the value
+    if (quoted) v = quoted[2];
     else if (/^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
     else if (v === 'true' || v === 'false') v = v === 'true';
     meta[kv[1]] = v;
+  }
+  for (const [older, key] of Object.entries(OLDER_KEYS)) {
+    if ((meta[key] === undefined || meta[key] === '') && meta[older] !== undefined) meta[key] = meta[older];
   }
   return { meta, body: src.slice(m[0].length) };
 }
@@ -1125,7 +1141,8 @@ function app() {
         missing: result.usedLang !== this.lang,
         words: htmlToText(rendered.html).split(/\s+/).filter(Boolean).length,
       };
-      document.title = this.site.name ? `${title} | ${this.site.name}` : title;
+      const tabTitle = rendered.tabTitle || title;
+      document.title = this.site.name ? `${tabTitle} | ${this.site.name}` : tabTitle;
       this.$nextTick(() => {
         const article = this.$refs.article;
         this.headingEls = article ? [...article.querySelectorAll('h2[id], h3[id]')] : [];
@@ -1168,15 +1185,18 @@ function app() {
       }
 
       // Title: front matter, else a leading H1 (which is then removed from the body).
-      // Subtitle: front matter, else the paragraph directly after that H1.
-      let title = meta.title ? String(meta.title) : '';
-      let description = meta.description ? String(meta.description) : '';
+      // Subtitle: front matter, else the paragraph directly after that H1 (unless the site turns that off).
+      let title = String(meta.pageTitle || meta.title || '');
+      let description = String(meta.pageSubtitle || meta.description || '');
+      // Browser tab: the document's own title, which pageTitle does not change.
+      const h1 = tokens.findIndex((t) => t.type === 'heading_open' && t.tag === 'h1' && t.level === 0);
+      const tabTitle = String(meta.title || (h1 >= 0 ? inlineToText(tokens[h1 + 1].content) : ''));
       let start = 0;
       if (tokens[0] && tokens[0].type === 'heading_open' && tokens[0].tag === 'h1') {
         if (!title) title = inlineToText(tokens[1].content);
         start = 3;
         const next = tokens[3];
-        if (!description && next && next.type === 'paragraph_open' && next.level === 0) {
+        if (!description && this.site.subtitleFromParagraph && next && next.type === 'paragraph_open' && next.level === 0) {
           description = inlineToText(tokens[4].content);
           start = 6;
         }
@@ -1187,7 +1207,7 @@ function app() {
         ADD_ATTR: ['target'],
         FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option'],
       });
-      return { title, description, toc, raw: body.replace(/^\n+/, ''), html: this.postProcess(clean, path) };
+      return { title, tabTitle, description, toc, raw: body.replace(/^\n+/, ''), html: this.postProcess(clean, path) };
     },
 
     postProcess(html, path) {
@@ -1620,7 +1640,7 @@ function app() {
     },
     sectionize(page, source, lang) {
       const { meta, body } = parseFrontMatter(source);
-      const pageTitle = meta.title ? String(meta.title) : this.titleIn(page.title, lang);
+      const pageTitle = meta.pageTitle || meta.title ? String(meta.pageTitle || meta.title) : this.titleIn(page.title, lang);
       const slug = makeSlugger();
       let inFence = false;
       let title = meta.title ? String(meta.title) : '';

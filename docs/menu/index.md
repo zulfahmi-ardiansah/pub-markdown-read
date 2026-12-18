@@ -1,10 +1,10 @@
 ---
 title: Daftar Menu
 description: Minuman yang disajikan setiap hari beserta kode dan harga contohnya.
-icon: scroll-text
-folder_title: Menu
-folder_icon: coffee
-folder_order: 2
+sidebarIcon: scroll-text
+folderTitle: Menu
+folderIcon: coffee
+folderOrder: 2
 ---
 
 Menu Kafe Lentera sengaja dibuat ringkas agar setiap minuman dapat disajikan dengan rasa yang sama oleh siapa pun yang bertugas. Harga di bawah ini hanya contoh untuk keperluan dokumentasi.

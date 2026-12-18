@@ -1,8 +1,8 @@
 ---
 title: Minuman Musiman
 description: Resep yang hanya disajikan pada musim atau acara tertentu.
-icon: leaf
-order: 3
+sidebarIcon: leaf
+sidebarOrder: 3
 ---
 
 Minuman musiman disajikan dalam jumlah terbatas dan berganti mengikuti musim. Kepala shif mengumumkan minuman yang sedang berlaku pada awal setiap bulan.

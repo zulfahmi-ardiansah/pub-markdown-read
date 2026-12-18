@@ -1,9 +1,9 @@
 ---
 title: Opening Checklist
-nav_title: Opening
+sidebarTitle: Opening
 description: The steps for opening the shop each morning, in order from the door to the till.
-icon: list-checks
-order: 1
+sidebarIcon: list-checks
+sidebarOrder: 1
 ---
 
 Opening starts forty-five minutes before the doors open. That is enough time to warm up the espresso machine, dial in the grinder and prepare the till before the first customer arrives.

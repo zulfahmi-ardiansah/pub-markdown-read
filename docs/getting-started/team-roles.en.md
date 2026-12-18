@@ -1,8 +1,8 @@
 ---
 title: Team and Roles
 description: What each position does, the shift times and how handover works.
-icon: users
-order: 2
+sidebarIcon: users
+sidebarOrder: 2
 ---
 
 Every shift at Kafe Lentera runs with four positions. A clear split of tasks keeps orders moving at rush hour and tells new team members who to ask.

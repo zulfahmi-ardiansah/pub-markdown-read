@@ -1,8 +1,8 @@
 ---
 title: Espresso Basics
 description: Dose, grind and extraction time for one balanced espresso.
-icon: flame
-order: 1
+sidebarIcon: flame
+sidebarOrder: 1
 ---
 
 Espresso is the base of almost every coffee drink at Kafe Lentera. The quality of a shot comes down to three things: the dose, the grind size and the extraction time.

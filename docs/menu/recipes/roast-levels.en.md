@@ -1,9 +1,9 @@
 ---
 title: Adjusting the Brew Ratio for Different Roast Levels
-nav_title: Roast Levels
+sidebarTitle: Roast Levels
 description: Starting ratio, grind and water temperature for light, medium and dark roasts.
-icon: bean
-order: 4
+sidebarIcon: bean
+sidebarOrder: 4
 ---
 
 Kafe Lentera uses beans from several roast levels. Each one dissolves at a different speed, so the brew ratio from [Espresso Basics](espresso-basics.md) needs adjusting.

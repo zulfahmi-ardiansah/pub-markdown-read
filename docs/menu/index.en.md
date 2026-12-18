@@ -1,10 +1,10 @@
 ---
 title: Menu Overview
 description: The drinks served every day, with their codes and sample prices.
-icon: scroll-text
-folder_title: Menu
-folder_icon: coffee
-folder_order: 2
+sidebarIcon: scroll-text
+folderTitle: Menu
+folderIcon: coffee
+folderOrder: 2
 ---
 
 The Kafe Lentera menu is kept short on purpose, so every drink tastes the same whoever is on the bar. The prices below are examples for documentation only.

@@ -1,7 +1,7 @@
 ---
 title: Your First Day
 description: What to prepare and learn on your first working day.
-icon: sunrise
+sidebarIcon: sunrise
 ---
 
 Your first day is for getting to know the shop, the team and the basic workflow. New team members do not serve customers on their own until they have finished the whole schedule on this page.

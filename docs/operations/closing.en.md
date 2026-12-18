@@ -1,8 +1,8 @@
 ---
 title: Closing the Shop
 description: The order of work after the last customer leaves.
-icon: moon
-order: 2
+sidebarIcon: moon
+sidebarOrder: 2
 ---
 
 Closing starts after the last customer leaves and usually takes about forty-five minutes. The shift lead checks that every step is done before locking the door.

@@ -1,8 +1,8 @@
 ---
 title: Dasar Espreso
 description: Takaran, gilingan, dan waktu ekstraksi untuk satu espreso yang seimbang.
-icon: flame
-order: 1
+sidebarIcon: flame
+sidebarOrder: 1
 ---
 
 Espreso merupakan dasar hampir seluruh minuman kopi di Kafe Lentera. Kualitas satu seduhan ditentukan oleh tiga hal, yaitu takaran, ukuran gilingan, dan waktu ekstraksi.

@@ -1,8 +1,8 @@
 ---
 title: Seasonal Drinks
 description: Recipes that are only served in certain seasons or for special events.
-icon: leaf
-order: 3
+sidebarIcon: leaf
+sidebarOrder: 3
 ---
 
 Seasonal drinks are served in limited numbers and change with the season. The shift lead announces the current ones at the start of each month.

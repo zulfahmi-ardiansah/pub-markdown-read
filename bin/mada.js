@@ -76,6 +76,9 @@ Options
       --nowrap-columns <list>
                     table columns that stay on one line, by header text, comma-separated
                     (case ignored); overrides "nowrapColumns" in mada.json
+      --no-paragraph-subtitle
+                    keep the first paragraph in the page instead of showing it under the
+                    title; overrides "subtitleFromParagraph" in mada.json
   -h, --help        show this help
   -v, --version     show the version
 
@@ -165,6 +168,7 @@ function parseArgs(argv) {
         opts.overrides.sidebarLabels = mode;
         break;
       }
+      case '--no-paragraph-subtitle': opts.overrides.subtitleFromParagraph = !flag(); break;
       case '--mermaid-addons': {
         // An empty list ("") switches off add-ons named in mada.json for this run.
         const list = takeValue();

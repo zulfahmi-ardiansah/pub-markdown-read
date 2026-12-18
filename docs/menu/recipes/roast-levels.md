@@ -1,9 +1,9 @@
 ---
 title: Menyesuaikan Rasio Seduh dengan Tingkat Sangrai
-nav_title: Tingkat Sangrai
+sidebarTitle: Tingkat Sangrai
 description: Titik awal rasio, gilingan, dan suhu air untuk biji sangrai terang, sedang, dan gelap.
-icon: bean
-order: 4
+sidebarIcon: bean
+sidebarOrder: 4
 ---
 
 Kafe Lentera menggunakan biji kopi dari beberapa tingkat sangrai. Setiap tingkat sangrai larut dengan kecepatan berbeda, sehingga rasio seduh pada [Dasar Espreso](espresso-basics.md) perlu disesuaikan.

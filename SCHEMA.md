@@ -48,8 +48,8 @@ handbook/
 ```markdown
 ---
 title: Installing the App
-icon: download
-order: 1
+sidebarIcon: download
+sidebarOrder: 1
 ---
 
 Follow these steps to install the app on your computer.
@@ -77,12 +77,13 @@ Run `mada handbook` and you get a site called "Handbook" with a home page and a 
 
 A page is any `.md` file. Its sidebar title is taken from the first of these that exists:
 
-1. `nav_title` in the front matter;
-2. `title` in the front matter;
-3. the first `# Heading` in the file;
-4. the file name, tidied up: `02-first-steps.md` becomes "First Steps".
+1. `sidebarTitle` in the front matter;
+2. `pageTitle` in the front matter;
+3. `title` in the front matter;
+4. the first `# Heading` in the file;
+5. the file name, tidied up: `02-first-steps.md` becomes "First Steps".
 
-With `"sidebarLabels": "filename"` in `mada.json` (or `--sidebar-labels filename`), the sidebar skips these rules and shows the file name as it is, without `.md`: `02-first-steps.md` becomes "02-first-steps". The page itself still shows its `title` at the top.
+With `"sidebarLabels": "filename"` in `mada.json` (or `--sidebar-labels filename`), the sidebar skips these rules and shows the file name as it is, without `.md`: `02-first-steps.md` becomes "02-first-steps". The page itself still shows its own title at the top.
 
 ### Front matter
 
@@ -90,23 +91,67 @@ Front matter is an optional block of `key: value` lines between two `---` lines,
 
 ```markdown
 ---
+# Metadata
 title: Installing the App
-nav_title: Install
 description: How to install the app on Windows, macOS and Linux.
-icon: download
-order: 1
+tags: [setup, download, installer]
+updated: 2026-12-19
+lang: en
+
+# Page
+pageTitle: Install the App on Your Computer
+pageSubtitle: It takes about five minutes.
+
+# Sidebar
+sidebarTitle: Install
+sidebarIcon: download
+sidebarOrder: 1
 ---
 ```
 
+Every key is optional. Most pages need only `title` and `description`; the `page` and `sidebar` keys are for when one place should show something different.
+
 | Key | What it does |
 | --- | --- |
-| `title` | The page title, shown large at the top of the page and in the browser tab. |
-| `nav_title` | A shorter title for the sidebar only. Useful when the full title is long. |
-| `description` | A subtitle shown under the title. |
-| `icon` | An icon in the sidebar. See [Icons](#icons). |
-| `order` | A number that sets the position in the sidebar. See [Ordering](#ordering). |
+| `title` | The name of the page. Shown in the browser tab, and used for the page and the sidebar unless the keys below replace it. |
+| `description` | What the page is about, in a sentence. Shown under the title unless `pageSubtitle` replaces it. |
+| `tags` | Topics and search terms, on one line: `[setup, download]`. For other tools. |
+| `updated` | The date the content last changed, as `YYYY-MM-DD`. For other tools. |
+| `lang` | The language the page is written in, as a code such as `id` or `en`. For other tools. |
+| `pageTitle` | The large title at the top of the page. It replaces a `# Heading` on the first line, and the sidebar follows it unless `sidebarTitle` is set. |
+| `pageSubtitle` | The text under the title. |
+| `sidebarTitle` | A title for the sidebar only. Useful when the full title is long. |
+| `sidebarIcon` | An icon in the sidebar. See [Icons](#icons). |
+| `sidebarOrder` | A number that sets the position in the sidebar. See [Ordering](#ordering). |
 
-Values can be written with or without quotes. Only single `key: value` lines are read: lists and nested values are not supported.
+**For other tools** means mada does not show or use the key. `tags`, `updated` and `lang` are there for tools that read the same files, such as an AI assistant that searches your documents (RAG), which can use them to filter and to prefer recent pages. In mada, the language of a page always comes from its file name, so keep `lang` the same as that. See [Languages](#languages).
+
+When a key is missing or left empty, the next source in the row is used:
+
+| Place | Taken from |
+| --- | --- |
+| Page title | `pageTitle`, `title`, the `# Heading` on the first line, the sidebar title |
+| Text under the title | `pageSubtitle`, `description`, the paragraph right after a `# Heading` on the first line |
+| Sidebar | `sidebarTitle`, `pageTitle`, `title`, the first `# Heading`, the file name |
+| Browser tab | `title`, the first `# Heading`, the page title |
+
+For example, this page keeps its number in the file but shows "Upload Log" on the page and in the sidebar:
+
+```markdown
+---
+pageTitle: Upload Log
+---
+
+# 5.8 Upload Log
+```
+
+When the subtitle comes from the front matter, the first paragraph stays in the page as normal text. To keep it there on every page, even without a subtitle, set `"subtitleFromParagraph": false` in `mada.json` or run mada with `--no-paragraph-subtitle`.
+
+**Writing values.** Values can be written with or without quotes, but write numbers without them. Only single `key: value` lines are read: nested values and lists spread over several lines are not supported.
+
+**Comments** start with `#`, on a line of their own or after a value with a space before the `#`. Put a value that contains a space and `#` in quotes: `title: "Ticket #12"`.
+
+**Older names** still work: `nav_title` for `sidebarTitle`, `icon` for `sidebarIcon`, and `order` for `sidebarOrder`. If a page has both, the new name wins.
 
 **Without front matter**, a page can still have a title and subtitle: a `# Heading` on the first line becomes the title, and the paragraph right after it becomes the subtitle.
 
@@ -140,20 +185,20 @@ A section's title is the folder name, tidied up: `01-getting-started` becomes "G
 | `icon` | An icon next to the title. See [Icons](#icons). |
 | `order` | A number that sets the section's position among its neighbours. |
 
-**Instead of `_folder.json`**, you can put the same settings in the front matter of the folder's `index.md`, with a `folder_` prefix. This keeps a section in a single file:
+**Instead of `_folder.json`**, you can put the same settings in the front matter of the folder's `index.md`, with a `folder` prefix. This keeps a section in a single file:
 
 ```markdown
 ---
 title: Menu Overview
-folder_title: Menu
-folder_icon: coffee
-folder_order: 2
+folderTitle: Menu
+folderIcon: coffee
+folderOrder: 2
 ---
 ```
 
-If both exist, `_folder.json` wins.
+If both exist, `_folder.json` wins. The older names `folder_title`, `folder_icon` and `folder_order` still work.
 
-With `"sidebarLabels": "filename"`, a section is labelled with its folder name exactly as it is, and the `title` from `_folder.json` or `folder_title` is ignored. Icons and order still apply.
+With `"sidebarLabels": "filename"`, a section is labelled with its folder name exactly as it is, and the `title` from `_folder.json` or `folderTitle` is ignored. Icons and order still apply.
 
 ---
 
@@ -162,7 +207,7 @@ With `"sidebarLabels": "filename"`, a section is labelled with its folder name e
 Inside every folder, pages and sections are sorted like this:
 
 1. `index.md` always comes first.
-2. Then everything with an `order` number, from low to high.
+2. Then everything with an order number (`sidebarOrder` for a page, `order` in `_folder.json` for a section), from low to high.
 3. Then everything without one, alphabetically. Numbers in names sort naturally, so `2-setup` comes before `10-advanced`.
 
 A leading number in a name, like `01-`, is removed from the displayed title, so you can also order by renaming files.
@@ -224,6 +269,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "indexing": true,
   "mermaidAddons": ["elk", "logos"],
   "nowrapColumns": ["No", "Code", "Priority"],
+  "subtitleFromParagraph": true,
   "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
   "labels": { "en": { "search": "Find" } }
 }
@@ -242,6 +288,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
 | `mermaidAddons` | list of names | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. See [Diagram add-ons](#diagram-add-ons). The `--mermaid-addons` option overrides it for one run. |
 | `nowrapColumns` | list of header texts | none | Table columns whose cells stay on one line, such as short codes, numbers and dates. A column is picked by its header text, case ignored, in every table of the site. A table that grows too wide scrolls sideways. On a site with two languages, list both headers: `["Code", "Kode"]`. The `--nowrap-columns` option overrides it for one run. |
+| `subtitleFromParagraph` | `true` or `false` | `true` | Whether a page without `pageSubtitle` or `description` shows the paragraph right after its `# Heading` as the subtitle. With `false`, that paragraph stays in the page and no subtitle is shown. The `--no-paragraph-subtitle` option does the same for one run. |
 | `password` | text (a hash) | none | Set with `--password` and removed with `--remove-password`. mada stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](README.md#password-protection). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |
@@ -460,10 +507,10 @@ mada reports problems in the terminal or on the page:
 
 ## Tips for Good Docs
 
-- **Start every page with one sentence** saying what it covers. It becomes the subtitle and helps search.
+- **Start every page with one sentence** saying what it covers. It becomes the subtitle by default and helps search.
 - **Use `##` for main sections and `###` below them.** These two levels appear in the "On this page" list.
 - **Keep sections small.** About seven pages per section is easy to scan. Use sub-folders for more.
 - **Give every page and section an icon**, or none at all. A sidebar where only some items have icons looks uneven.
-- **Use `nav_title` for long titles.** Keep the full title for the page and a short one for the sidebar.
+- **Use `sidebarTitle` for long titles.** Keep the full title for the page and a short one for the sidebar.
 
 A full example that uses every feature is in [docs/](docs/). Run `npm start` in this repository to see it.

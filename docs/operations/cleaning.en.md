@@ -1,8 +1,8 @@
 ---
 title: Cleaning Schedule
 description: What gets cleaned, how often and who is responsible.
-icon: sparkles
-order: 1
+sidebarIcon: sparkles
+sidebarOrder: 1
 ---
 
 Clean equipment keeps the drinks consistent and makes the machines last longer. This schedule splits cleaning into daily and weekly tasks so the work never piles up on one day.

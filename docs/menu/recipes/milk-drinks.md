@@ -1,8 +1,8 @@
 ---
 title: Minuman Susu
 description: Cara memanaskan susu dan meracik kopi susu, latte, serta cappuccino.
-icon: milk
-order: 2
+sidebarIcon: milk
+sidebarOrder: 2
 ---
 
 Lebih dari separuh pesanan di Kafe Lentera merupakan minuman berbasis susu. Rasa dan tekstur minuman tersebut ditentukan oleh cara susu dipanaskan, sehingga setiap *barista* perlu menguasai langkah pada halaman ini.

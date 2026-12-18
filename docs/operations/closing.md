@@ -1,8 +1,8 @@
 ---
 title: Penutupan Kedai
 description: Urutan pekerjaan setelah pelanggan terakhir pulang.
-icon: moon
-order: 2
+sidebarIcon: moon
+sidebarOrder: 2
 ---
 
 Penutupan kedai dimulai setelah pelanggan terakhir pulang dan biasanya selesai dalam empat puluh lima menit. Kepala shif memastikan setiap langkah selesai sebelum mengunci pintu.
