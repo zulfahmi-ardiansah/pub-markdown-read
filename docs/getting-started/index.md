@@ -1,7 +1,7 @@
 ---
 title: Hari Pertama
 description: Hal yang perlu disiapkan dan dipelajari pada hari pertama bekerja.
-sidebarIcon: sunrise
+icon: sunrise
 ---
 
 Hari pertama digunakan untuk mengenal kedai, tim, dan alur kerja dasar. Anggota tim baru belum diminta melayani pelanggan sendirian sebelum menyelesaikan seluruh jadwal pada halaman ini.

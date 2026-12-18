@@ -1,7 +1,7 @@
 ---
 title: Team and Roles
 description: What each position does, the shift times and how handover works.
-sidebarIcon: users
+icon: users
 sidebarOrder: 2
 ---
 

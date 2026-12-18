@@ -1,7 +1,7 @@
 ---
 title: Closing the Shop
 description: The order of work after the last customer leaves.
-sidebarIcon: moon
+icon: moon
 sidebarOrder: 2
 ---
 

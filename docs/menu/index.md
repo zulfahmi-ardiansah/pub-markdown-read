@@ -1,7 +1,7 @@
 ---
 title: Daftar Menu
 description: Minuman yang disajikan setiap hari beserta kode dan harga contohnya.
-sidebarIcon: scroll-text
+icon: scroll-text
 folderTitle: Menu
 folderIcon: coffee
 folderOrder: 2

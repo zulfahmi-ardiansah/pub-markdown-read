@@ -1,7 +1,7 @@
 ---
 title: Penutupan Kedai
 description: Urutan pekerjaan setelah pelanggan terakhir pulang.
-sidebarIcon: moon
+icon: moon
 sidebarOrder: 2
 ---
 

@@ -111,6 +111,7 @@ function normalizeConfig(cfg) {
     // Header texts, lower-cased, whose columns stay on one line ("nowrapColumns" in mada.json).
     nowrapColumns: new Set((Array.isArray(cfg.nowrapColumns) ? cfg.nowrapColumns : [])
       .map((h) => String(h).trim().toLowerCase()).filter(Boolean)),
+    version: cfg.version ? String(cfg.version) : '',
     subtitleFromParagraph: cfg.subtitleFromParagraph !== false,
     buildId: '',
   };
@@ -168,6 +169,9 @@ const LABELS = {
     themeLight: 'Tema terang',
     themeDark: 'Tema gelap',
     preferences: 'Preferensi',
+    general: 'Umum',
+    switchModule: 'Pilih modul',
+    downloadDocument: 'Unduh Dokumen Modul',
     light: 'Terang',
     dark: 'Gelap',
     system: 'Sistem',
@@ -237,6 +241,9 @@ const LABELS = {
     themeLight: 'Light theme',
     themeDark: 'Dark theme',
     preferences: 'Preferences',
+    general: 'General',
+    switchModule: 'Choose a module',
+    downloadDocument: 'Download module document',
     light: 'Light',
     dark: 'Dark',
     system: 'System',
@@ -290,8 +297,8 @@ const diagramSources = new WeakMap(); // diagram block -> its Mermaid source
 
 /* ---------- Helpers ---------- */
 
-/* Older front matter names, still read when the new one is missing or empty. Keep this list and
-   parseFrontMatter in step with lib/site.js. */
+/* Keys read when the one on the right is missing or empty: icon is the general one, the rest are older
+   names. Keep this list and parseFrontMatter in step with lib/site.js. */
 const OLDER_KEYS = {
   nav_title: 'sidebarTitle',
   icon: 'sidebarIcon',
@@ -676,6 +683,8 @@ function app() {
     pageList: [],          // flattened pages, in sidebar order
     pageIndex: {},         // path -> page node
     ancestors: {},         // path -> [folder keys]
+    modules: [],           // first-level folders with "module": true; each has a sidebar of its own
+    general: { title: '', icon: '' }, // name and icon of the pages outside every module
     folderTitles: {},      // folder key -> title
     folderFirst: {},       // folder key -> path of its first page
     openFolders: {},
@@ -844,6 +853,7 @@ function app() {
       const firstPage = (nodes) => {
         for (const n of nodes) {
           if (n.path) return n.path;
+          if (n.page) return n.page.path;
           if (Array.isArray(n.children)) { const p = firstPage(n.children); if (p) return p; }
         }
         return '';
@@ -853,7 +863,12 @@ function app() {
           if (Array.isArray(n.children)) {
             n._key = n.id || `${parentKey}/${slugify(this.titleIn(n.title, this.site.defaultLang)) || i}`;
             folders[n._key] = n.title;
-            folderFirst[n._key] = firstPage(n.children);
+            folderFirst[n._key] = n.page ? n.page.path : firstPage(n.children);
+            if (n.page) { // the folder's own page, opened from its row ("sidebarCompact")
+              list.push(n.page);
+              index[n.page.path] = n.page;
+              anc[n.page.path] = parents.concat(n._key);
+            }
             walk(n.children, parents.concat(n._key), n._key);
           } else if (n.path) {
             list.push(n);
@@ -863,6 +878,10 @@ function app() {
         });
       };
       walk(this.nav, [], '');
+      // Left out of the sidebar, the search and prev/next, but a link to one still opens it.
+      for (const n of m.hidden || []) index[n.path] = n;
+      this.modules = this.nav.filter((n) => n.module);
+      this.general = { title: m.generalTitle || '', icon: m.generalIcon || 'house' };
       this.pageList = list;
       this.pageIndex = index;
       this.ancestors = anc;
@@ -982,33 +1001,72 @@ function app() {
       location.hash = this.href(this.page.path || (this.pageList[0] && this.pageList[0].path) || '', {}, l).slice(1);
     },
 
+    /* ---------- modules ---------- */
+    /* The module of the current page, from its address, so a link to any page opens the right one. Null: general. */
+    get currentModule() {
+      const first = this.page.path.split('/')[0];
+      return (this.page.path.includes('/') && this.modules.find((m) => m.id === first)) || null;
+    },
+    /* What the sidebar shows: one module's content, or everything. */
+    get scopeNodes() { return this.currentModule ? this.currentModule.children : this.nav; },
+    /* The switcher's options. "General" needs a page outside the modules to open. */
+    get moduleOptions() {
+      const home = this.nav.find((n) => !n.module);
+      const homePath = home && (home.path || this.folderFirst[home._key]);
+      const options = this.modules.map((m) => ({ key: m._key, title: this.t(m.title), icon: m.icon, href: this.href(this.folderFirst[m._key]) }));
+      if (homePath) options.unshift({ key: '', title: this.t(this.general.title) || this.L.general, icon: this.general.icon, href: this.href(homePath) });
+      return options;
+    },
+    get moduleOption() {
+      const key = this.currentModule ? this.currentModule._key : '';
+      return this.moduleOptions.find((o) => o.key === key) || { key, title: this.L.general, icon: this.general.icon };
+    },
+    get downloadHref() {
+      const file = this.currentModule && this.currentModule.download;
+      return file ? this.site.docsRoot + encodePath(file) : '';
+    },
+
+
     /* ---------- sidebar ---------- */
     get visibleRows() {
       const rows = [];
       const walk = (nodes, depth) => {
         for (const n of nodes) {
           if (Array.isArray(n.children)) {
-            rows.push({ key: n._key, folder: true, depth, title: n.title, icon: n.icon });
+            rows.push({ key: n._key, folder: true, depth, title: n.title, icon: n.icon, path: n.page ? n.page.path : '' });
             if (this.openFolders[n._key]) walk(n.children, depth + 1);
           } else if (n.path) {
             rows.push({ key: 'p:' + n.path, folder: false, depth, title: n.title, icon: n.icon, path: n.path });
           }
         }
       };
-      walk(this.nav, 0);
+      walk(this.scopeNodes, 0);
       return rows;
+    },
+    /* A folder row that is also a page: opens the page, and on that page already, folds or unfolds. */
+    onFolderLink(event, row) {
+      if (row.path !== this.page.path || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      this.toggleFolder(row.key);
     },
     toggleFolder(key) {
       this.openFolders[key] = !this.openFolders[key];
       this.saveFolders();
     },
-    get hasFolders() { return Object.keys(this.folderTitles).length > 0; },
-    get anyFolderOpen() { return Object.keys(this.folderTitles).some((k) => this.openFolders[k]); },
+    /* The folders the sidebar shows now. */
+    get scopeFolders() {
+      const keys = [];
+      const walk = (nodes) => nodes.forEach((n) => { if (n.children) { keys.push(n._key); walk(n.children); } });
+      walk(this.scopeNodes);
+      return keys;
+    },
+    get hasFolders() { return this.scopeFolders.length > 0; },
+    get anyFolderOpen() { return this.scopeFolders.some((k) => this.openFolders[k]); },
     /* One button for both: with any section open it closes them all, otherwise it opens them all. */
     toggleAllFolders() {
       const open = !this.anyFolderOpen;
-      const next = {};
-      if (open) for (const k of Object.keys(this.folderTitles)) next[k] = true;
+      const next = { ...this.openFolders };
+      for (const k of this.scopeFolders) next[k] = open;
       this.openFolders = next;
       this.saveFolders();
     },

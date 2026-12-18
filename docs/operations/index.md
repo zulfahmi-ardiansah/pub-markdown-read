@@ -1,7 +1,7 @@
 ---
 title: Stok dan Persediaan
 description: Cara mencatat, memeriksa, dan memesan ulang bahan baku kedai.
-sidebarIcon: package
+icon: package
 ---
 
 Bahan baku yang selalu tersedia menjaga seluruh menu tetap dapat dipesan sepanjang hari. Halaman ini menjelaskan cara menghitung stok, kapan bahan harus dipesan kembali, dan cara menyimpannya.

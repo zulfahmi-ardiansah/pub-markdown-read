@@ -1,7 +1,7 @@
 ---
 title: Jadwal Kebersihan
 description: Hal yang dibersihkan, seberapa sering, dan siapa yang bertanggung jawab.
-sidebarIcon: sparkles
+icon: sparkles
 sidebarOrder: 1
 ---
 

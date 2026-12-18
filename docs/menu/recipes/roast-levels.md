@@ -2,7 +2,7 @@
 title: Menyesuaikan Rasio Seduh dengan Tingkat Sangrai
 sidebarTitle: Tingkat Sangrai
 description: Titik awal rasio, gilingan, dan suhu air untuk biji sangrai terang, sedang, dan gelap.
-sidebarIcon: bean
+icon: bean
 sidebarOrder: 4
 ---
 

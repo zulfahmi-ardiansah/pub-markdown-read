@@ -1,7 +1,7 @@
 ---
 title: Peran dalam Tim
 description: Pembagian tugas setiap posisi, jadwal shif, dan cara serah terima.
-sidebarIcon: users
+icon: users
 sidebarOrder: 2
 ---
 

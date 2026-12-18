@@ -1,7 +1,7 @@
 ---
 title: Cleaning Schedule
 description: What gets cleaned, how often and who is responsible.
-sidebarIcon: sparkles
+icon: sparkles
 sidebarOrder: 1
 ---
 

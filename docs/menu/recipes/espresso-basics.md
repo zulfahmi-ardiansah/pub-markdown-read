@@ -1,7 +1,7 @@
 ---
 title: Dasar Espreso
 description: Takaran, gilingan, dan waktu ekstraksi untuk satu espreso yang seimbang.
-sidebarIcon: flame
+icon: flame
 sidebarOrder: 1
 ---
 

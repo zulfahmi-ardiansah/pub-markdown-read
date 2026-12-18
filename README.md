@@ -34,7 +34,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 
 mada is meant to be pointed at a folder and left running, so it is strict about what it hands out:
 
-- Only Markdown files and media (images, PDF, audio and video) from the folder are served.
+- Only Markdown files and media (images, PDF, audio and video) from the folder are served, plus the documents a module names as its `download`. `exclude` in `mada.json` closes more.
 - Hidden files such as `.env`, the `mada.json` settings file, `node_modules` and anything outside the folder are never served, however the URL is written. That includes a symlink pointing at one, and on Windows a short name such as `PRIVAT~1` for `.private`.
 - It answers only to `localhost`, IP addresses and the computer's own name. A website that points its own domain at your computer (DNS rebinding) gets nothing. Add other names with `--allowed-host`.
 - By default it listens on this computer only. Other devices can reach it only after you add `--host 0.0.0.0`.
@@ -282,7 +282,7 @@ my-docs/
 ├── index.md                  home page
 ├── index.en.md               its English version
 └── guides/
-    ├── _folder.json          section title and icon (optional)
+    ├── meta.json             section title, icon and contents (optional)
     ├── install.md
     └── install.en.md
 ```
@@ -314,6 +314,9 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `shell` | navy | Colour of the frame around the page. |
 | `fontSize` | `15` | Reading text size, from 12 to 24. |
 | `sidebarLabels` | `"title"` | `"filename"` labels the sidebar with file and folder names instead of titles. |
+| `sidebarCompact` | `false` | `true` shows a folder with one page as that page, and opens a section's `index.md` from its own row. |
+| `exclude` | none | Files and folders that are neither shown nor served. |
+| `version` | none | A short label next to the site name. |
 | `indexing` | `false` | `true` lets search engines index the site, like `--publish`. |
 | `i18n` | English only | Languages and the default language. |
 | `labels` | built in | Replace any interface text, per language. |

@@ -1,7 +1,7 @@
 ---
 title: Milk Drinks
 description: Steaming milk and building coffee with milk, lattes and cappuccinos.
-sidebarIcon: milk
+icon: milk
 sidebarOrder: 2
 ---
 

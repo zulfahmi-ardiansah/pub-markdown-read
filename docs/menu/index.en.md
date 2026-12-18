@@ -1,7 +1,7 @@
 ---
 title: Menu Overview
 description: The drinks served every day, with their codes and sample prices.
-sidebarIcon: scroll-text
+icon: scroll-text
 folderTitle: Menu
 folderIcon: coffee
 folderOrder: 2

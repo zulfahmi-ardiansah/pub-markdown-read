@@ -2,7 +2,7 @@
 title: Opening Checklist
 sidebarTitle: Opening
 description: The steps for opening the shop each morning, in order from the door to the till.
-sidebarIcon: list-checks
+icon: list-checks
 sidebarOrder: 1
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Minuman Musiman
 description: Resep yang hanya disajikan pada musim atau acara tertentu.
-sidebarIcon: leaf
+icon: leaf
 sidebarOrder: 3
 ---
 

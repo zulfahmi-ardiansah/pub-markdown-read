@@ -1,7 +1,7 @@
 ---
 title: Stock and Supplies
 description: How to record, check and reorder the shop's ingredients.
-sidebarIcon: package
+icon: package
 ---
 
 Keeping ingredients in stock means every item on the menu can be ordered all day. This page covers how to count stock, when to reorder and how to store it.

@@ -2,7 +2,7 @@
 title: Adjusting the Brew Ratio for Different Roast Levels
 sidebarTitle: Roast Levels
 description: Starting ratio, grind and water temperature for light, medium and dark roasts.
-sidebarIcon: bean
+icon: bean
 sidebarOrder: 4
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Seasonal Drinks
 description: Recipes that are only served in certain seasons or for special events.
-sidebarIcon: leaf
+icon: leaf
 sidebarOrder: 3
 ---
 

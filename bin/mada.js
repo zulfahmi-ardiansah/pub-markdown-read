@@ -420,7 +420,14 @@ function createHandler(root, opts, watcher, sidebar, initialSettings) {
     }
     if (pathname.startsWith(`/${site.DOCS_PREFIX}`)) {
       const rel = pathname.slice(site.DOCS_PREFIX.length + 1);
-      const file = site.resolvePublicFile(root, rel);
+      const offered = path.extname(rel).toLowerCase() in site.DOWNLOAD_TYPES;
+      const download = offered && site.resolveDownload(root, rel, sidebar.get(settings).scan.downloads);
+      if (download) {
+        return sendFile(req, res, download, site.DOWNLOAD_TYPES[path.extname(download).toLowerCase()], {
+          ...headers, 'Content-Disposition': 'attachment', 'Content-Security-Policy': CONTENT_CSP,
+        });
+      }
+      const file = site.resolvePublicFile(root, rel, settings);
       if (file) {
         const type = site.CONTENT_TYPES[path.extname(file).toLowerCase()];
         return sendFile(req, res, file, type, { ...headers, 'Content-Security-Policy': CONTENT_CSP });
@@ -478,6 +485,7 @@ function serve(opts) {
     console.log(`\n  mada is serving ${root}${backgroundLog ? ' in the background' : ''}\n`);
     urls.forEach((u, i) => console.log(`  ${i === 0 ? 'Local:  ' : 'Network:'} ${u}`));
     console.log(`\n  ${count(scan.pageCount, 'page')}, ${count(scan.folderCount, 'folder')}, languages ${scan.langs.join(', ')}`);
+    hiddenNote(scan.hiddenPages);
     if (!scan.pageCount) console.log('  No .md files found yet; add some and reload.');
     console.log(watcher.enabled
       ? '  Watching for changes: open pages offer a refresh when files change.'
@@ -614,18 +622,27 @@ function indexingNote(settings) {
     : 'Search engines are asked not to index this site. Add --publish to allow it.';
 }
 
+/* Pages that "pages" in a meta.json leaves out, so a new page someone forgot to list does not go unnoticed. */
+function hiddenNote(hidden) {
+  if (!hidden.length) return;
+  console.log(`  ${count(hidden.length, 'page')} not listed in "pages", so not in the sidebar:`);
+  for (const p of hidden.slice(0, 10)) console.log(`    ${p}`);
+  if (hidden.length > 10) console.log(`    and ${hidden.length - 10} more`);
+}
+
 /* ---------- Build ---------- */
 
-/* Copies the folder's public files (Markdown and media) into `dest`, skipping `exclude` (the output). */
-function copyContent(srcDir, destDir, rel, exclude) {
+/* Copies the folder's public files (Markdown and media) into `dest`, skipping the output folder `out` and
+   everything that isExcluded, the test for "exclude" in mada.json, matches. */
+function copyContent(srcDir, destDir, rel, out, isExcluded) {
   let count = 0;
   for (const e of fs.readdirSync(srcDir, { withFileTypes: true })) {
     const src = path.join(srcDir, e.name);
     const relPath = rel + e.name;
-    if (src === exclude) continue;
+    if (src === out || isExcluded(relPath)) continue;
     if (e.isDirectory()) {
       if (e.name.startsWith('.') || e.name === 'node_modules') continue;
-      count += copyContent(src, path.join(destDir, e.name), `${relPath}/`, exclude);
+      count += copyContent(src, path.join(destDir, e.name), `${relPath}/`, out, isExcluded);
     } else if (e.isFile() && site.isPublicFile(relPath)) {
       fs.mkdirSync(destDir, { recursive: true });
       fs.copyFileSync(src, path.join(destDir, e.name));
@@ -671,12 +688,21 @@ function build(opts) {
   fs.writeFileSync(path.join(out, 'config.json'), JSON.stringify(site.viewerConfig(unprotected, root), null, 2) + '\n');
   fs.writeFileSync(path.join(out, 'docs.json'), JSON.stringify(scan.manifest, null, 2) + '\n');
   fs.writeFileSync(path.join(out, 'robots.txt'), site.robotsTxt(settings));
-  const files = copyContent(root, path.join(out, site.DOCS_PREFIX), '', out);
+  let files = copyContent(root, path.join(out, site.DOCS_PREFIX), '', out, site.excluder(settings));
+  for (const rel of scan.downloads) {
+    const file = site.resolveDownload(root, rel, scan.downloads);
+    const dest = path.join(out, site.DOCS_PREFIX, rel);
+    if (!file || fs.existsSync(dest)) continue;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(file, dest);
+    files++;
+  }
   fs.writeFileSync(path.join(out, BUILD_MARK), `Made by mada build. The whole folder is replaced on the next build.\n`);
 
   console.log(`\n  Built ${out}`);
   console.log(`  ${count(scan.pageCount, 'page')}, ${count(files, 'file')} copied, languages ${scan.langs.join(', ')}`);
   console.log(`  ${indexingNote(settings)}`);
+  hiddenNote(scan.hiddenPages);
   if (opts.noPassword) console.log('  Not password protected: --no-password was given.');
   console.log('  Upload the folder to any static host; the site must be served over http(s), not opened as a file.\n');
 }

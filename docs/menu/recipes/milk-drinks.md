@@ -1,7 +1,7 @@
 ---
 title: Minuman Susu
 description: Cara memanaskan susu dan meracik kopi susu, latte, serta cappuccino.
-sidebarIcon: milk
+icon: milk
 sidebarOrder: 2
 ---
 

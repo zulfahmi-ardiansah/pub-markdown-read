@@ -1,7 +1,7 @@
 ---
 title: Espresso Basics
 description: Dose, grind and extraction time for one balanced espresso.
-sidebarIcon: flame
+icon: flame
 sidebarOrder: 1
 ---
 

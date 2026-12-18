@@ -16,7 +16,8 @@ A mada site is made of a few kinds of things:
 | **Translation** | The same page in another language, sitting next to the original. | `name.en.md` |
 | **Section** | A folder that contains pages. It becomes a collapsible group in the sidebar. | any folder |
 | **Front matter** | A few settings at the top of a page: its title, icon and position. | top of a `.md` file |
-| **Folder settings** | A section's title, icon and position. | `_folder.json` in the folder |
+| **Folder settings** | A section's title, icon, position and contents. | `meta.json` in the folder |
+| **Module** | A first-level folder with a sidebar of its own. | `"module": true` in its `meta.json` |
 | **Site settings** | The site name, colours, languages and more. | `mada.json` in the root folder |
 
 Here is a complete, working site:
@@ -26,7 +27,7 @@ handbook/
 ├── mada.json
 ├── index.md
 └── guides/
-    ├── _folder.json
+    ├── meta.json
     ├── install.md
     └── first-steps.md
 ```
@@ -37,7 +38,7 @@ handbook/
 { "name": "Handbook" }
 ```
 
-`guides/_folder.json`:
+`guides/meta.json`:
 
 ```json
 { "title": "Guides", "icon": "book-open" }
@@ -48,7 +49,7 @@ handbook/
 ```markdown
 ---
 title: Installing the App
-sidebarIcon: download
+icon: download
 sidebarOrder: 1
 ---
 
@@ -68,7 +69,7 @@ Run `mada handbook` and you get a site called "Handbook" with a home page and a 
 1. **A page is a `.md` file.** Other files are ignored, except images and other media that pages show.
 2. **`index.md` comes first.** In the root folder it is the home page. In any other folder it is the first page of that section.
 3. **Translations sit next to the original.** `install.md` is the default language and `install.en.md` is English. See [Languages](#languages).
-4. **Names starting with `.` or `_` are skipped.** That is how `_folder.json` stays out of the sidebar. Use it for drafts too: a `_drafts/` folder is never shown. `node_modules` is skipped as well.
+4. **Names starting with `.` or `_` are skipped.** Use it for drafts: a `_drafts/` folder is never shown. `node_modules` is skipped as well.
 5. **Everything is optional.** A folder of plain `.md` files with no settings at all is a valid site.
 
 ---
@@ -94,6 +95,7 @@ Front matter is an optional block of `key: value` lines between two `---` lines,
 # Metadata
 title: Installing the App
 description: How to install the app on Windows, macOS and Linux.
+icon: download
 tags: [setup, download, installer]
 updated: 2026-12-19
 lang: en
@@ -104,7 +106,6 @@ pageSubtitle: It takes about five minutes.
 
 # Sidebar
 sidebarTitle: Install
-sidebarIcon: download
 sidebarOrder: 1
 ---
 ```
@@ -115,13 +116,14 @@ Every key is optional. Most pages need only `title` and `description`; the `page
 | --- | --- |
 | `title` | The name of the page. Shown in the browser tab, and used for the page and the sidebar unless the keys below replace it. |
 | `description` | What the page is about, in a sentence. Shown under the title unless `pageSubtitle` replaces it. |
+| `icon` | The icon of the page, shown in the sidebar. See [Icons](#icons). |
 | `tags` | Topics and search terms, on one line: `[setup, download]`. For other tools. |
 | `updated` | The date the content last changed, as `YYYY-MM-DD`. For other tools. |
 | `lang` | The language the page is written in, as a code such as `id` or `en`. For other tools. |
 | `pageTitle` | The large title at the top of the page. It replaces a `# Heading` on the first line, and the sidebar follows it unless `sidebarTitle` is set. |
 | `pageSubtitle` | The text under the title. |
 | `sidebarTitle` | A title for the sidebar only. Useful when the full title is long. |
-| `sidebarIcon` | An icon in the sidebar. See [Icons](#icons). |
+| `sidebarIcon` | A different icon for the sidebar only. Rarely needed. |
 | `sidebarOrder` | A number that sets the position in the sidebar. See [Ordering](#ordering). |
 
 **For other tools** means mada does not show or use the key. `tags`, `updated` and `lang` are there for tools that read the same files, such as an AI assistant that searches your documents (RAG), which can use them to filter and to prefer recent pages. In mada, the language of a page always comes from its file name, so keep `lang` the same as that. See [Languages](#languages).
@@ -151,7 +153,7 @@ When the subtitle comes from the front matter, the first paragraph stays in the 
 
 **Comments** start with `#`, on a line of their own or after a value with a space before the `#`. Put a value that contains a space and `#` in quotes: `title: "Ticket #12"`.
 
-**Older names** still work: `nav_title` for `sidebarTitle`, `icon` for `sidebarIcon`, and `order` for `sidebarOrder`. If a page has both, the new name wins.
+**Older names** still work: `nav_title` for `sidebarTitle`, and `order` for `sidebarOrder`. If a page has both, the new name wins.
 
 **Without front matter**, a page can still have a title and subtitle: a `# Heading` on the first line becomes the title, and the paragraph right after it becomes the subtitle.
 
@@ -169,23 +171,31 @@ How to install the app on Windows, macOS and Linux.
 
 Every folder that contains at least one page becomes a section in the sidebar. Folders can be nested as deep as you like. Empty folders, and folders with only images, are not shown.
 
-A section's title is the folder name, tidied up: `01-getting-started` becomes "Getting Started". To set a title, icon or position, add a `_folder.json` file inside the folder:
+A section's title is the folder name, tidied up: `01-getting-started` becomes "Getting Started". To change that, add a `meta.json` file inside the folder:
 
 ```json
 {
-  "title": { "id": "Memulai", "en": "Getting Started" },
+  "title": "Getting Started",
+  "description": "First steps for new staff.",
   "icon": "rocket",
-  "order": 1
+  "pages": ["install", "first-steps", "..."]
 }
 ```
 
 | Key | What it does |
 | --- | --- |
-| `title` | The section title. A plain string, or one title per language as shown above. |
+| `title` | The section title: a plain string, or one title per language, such as `{ "id": "Memulai", "en": "Getting Started" }`. |
+| `description` | What the section is about. For other tools; mada does not show it. |
 | `icon` | An icon next to the title. See [Icons](#icons). |
 | `order` | A number that sets the section's position among its neighbours. |
+| `pages` | What the section shows, and in which order. See [Ordering](#ordering). |
+| `entry` | The page that comes first, as a path inside the folder without `.md`. It may be a page that `pages` leaves out. |
+| `module` | `true` gives the folder a sidebar of its own. See [Modules](#modules). |
+| `download` | A file to offer while a module is open. See [Modules](#modules). |
 
-**Instead of `_folder.json`**, you can put the same settings in the front matter of the folder's `index.md`, with a `folder` prefix. This keeps a section in a single file:
+`meta.json` is also the file Fumadocs reads, and `title`, `description`, `icon` and `pages` mean the same there. The older name `_folder.json` still works; where both exist, `meta.json` wins key by key.
+
+**Instead of `meta.json`**, you can put a title, icon and position in the front matter of the folder's `index.md`, with a `folder` prefix. This keeps a section in a single file:
 
 ```markdown
 ---
@@ -196,21 +206,56 @@ folderOrder: 2
 ---
 ```
 
-If both exist, `_folder.json` wins. The older names `folder_title`, `folder_icon` and `folder_order` still work.
+If both exist, `meta.json` wins. The older names `folder_title`, `folder_icon` and `folder_order` still work.
 
-With `"sidebarLabels": "filename"`, a section is labelled with its folder name exactly as it is, and the `title` from `_folder.json` or `folderTitle` is ignored. Icons and order still apply.
+With `"sidebarLabels": "filename"`, a section is labelled with its folder name exactly as it is, and the `title` from `meta.json` or `folderTitle` is ignored. Icons and order still apply.
+
+### Compact sidebar
+
+When every page sits in a folder of its own, next to its images, the sidebar gets a section for each page. With `"sidebarCompact": true` in `mada.json`:
+
+- a folder that holds a single page is shown as that page;
+- a folder with an `index.md` opens it from the section's own row, instead of listing it below.
+
+---
+
+## Modules
+
+A large site can be split into modules. The sidebar then starts with a switcher: pick a module and the sidebar shows only its pages. Mark a folder as a module in its own `meta.json`:
+
+```json
+{
+  "title": "Administration",
+  "icon": "settings",
+  "module": true,
+  "entry": "0-introduction/overview",
+  "download": "files/administration.docx",
+  "pages": ["1-organisation", "2-master-data"]
+}
+```
+
+- **Only folders directly inside the served folder can be modules.** Without `"module": true`, such a folder is an ordinary section. Fumadocs calls this key `root`, and mada reads that name too.
+- **Opening a page opens its module**, so links work from anywhere. Search covers every module.
+- **"General"** in the switcher holds the pages outside every module and lists all modules as sections. To change its name and icon, add a `meta.json` with `title` and `icon` to the served folder itself. It appears when at least one page is outside the modules.
+- **`download`** adds a "Download module document" button at the top of every page of the module. The path starts at the served folder. Allowed types are PDF, DOCX, XLSX, PPTX, CSV and ZIP. The file may sit in a folder that `exclude` closes; only files named this way can be downloaded from there.
 
 ---
 
 ## Ordering
 
-Inside every folder, pages and sections are sorted like this:
+If the folder's `meta.json` has a `pages` list, the sidebar follows it: names of files (with or without `.md`) and folders, in the order you want.
+
+- **What the list leaves out is hidden** from the sidebar, the search and the previous and next links. Its address still works, so this is not a way to keep a page secret. mada names the hidden pages when it starts.
+- **`"..."`** stands for everything not listed, so nothing is hidden.
+- **`index.md`** always comes first and need not be listed.
+
+Without `pages`, a folder is sorted like this:
 
 1. `index.md` always comes first.
-2. Then everything with an order number (`sidebarOrder` for a page, `order` in `_folder.json` for a section), from low to high.
+2. Then everything with an order number (`sidebarOrder` for a page, `order` in `meta.json` for a section), from low to high.
 3. Then everything without one, alphabetically. Numbers in names sort naturally, so `2-setup` comes before `10-advanced`.
 
-A leading number in a name, like `01-`, is removed from the displayed title, so you can also order by renaming files.
+A leading number in a name, like `01-` or `5.8-`, is removed from the displayed title, so you can also order by renaming files.
 
 ---
 
@@ -246,7 +291,7 @@ install.en.md     English
 
 - The language switch is in **Preferences**, at the bottom of the sidebar. The first visit uses the browser's language when the site offers it, otherwise the default language.
 - A page without a translation is shown in the default language, with a notice saying so.
-- Section titles can be translated with a per-language `title` in `_folder.json`, as shown in [Sections](#sections-folders).
+- Section titles can be translated with a per-language `title` in `meta.json`, as shown in [Sections](#sections-folders).
 
 The interface text (buttons, menus and messages) is built in for Indonesian (`id`) and English (`en`). Other languages get the English interface unless you translate it with [`labels`](#labels).
 
@@ -259,6 +304,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 ```json
 {
   "name": "Team Handbook",
+  "version": "v2.1",
   "logo": { "light": "img/logo.svg", "dark": "img/logo-white.svg" },
   "showName": true,
   "favicon": "img/favicon.png",
@@ -266,6 +312,8 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "shell": { "light": "#06244a", "dark": "#061630" },
   "fontSize": 15,
   "sidebarLabels": "title",
+  "sidebarCompact": false,
+  "exclude": ["raw-images"],
   "indexing": true,
   "mermaidAddons": ["elk", "logos"],
   "nowrapColumns": ["No", "Code", "Priority"],
@@ -278,6 +326,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | Key | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `name` | text | the folder name | The site name, shown in the sidebar and the browser tab. Its first letter is used as the logo when there is no `logo`. The `--name` option overrides it for one run. |
+| `version` | text | none | A short label next to the site name, such as a version. |
 | `logo` | path, or `light` and `dark` paths | none | An image shown in place of the letter tile. |
 | `showName` | `true` or `false` | `true` without a logo, `false` with one | Whether the name is shown next to the logo. Set it to `false` when the logo already contains the name. |
 | `favicon` | path | mada's icon | The small icon in the browser tab. SVG, PNG and ICO all work. The `--favicon` option overrides it for one run. |
@@ -285,6 +334,8 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `shell` | colour, or `light` and `dark` colours | navy | The colour of the frame around the page and behind the sidebar. |
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
+| `sidebarCompact` | `true` or `false` | `false` | Shows a folder with one page as that page, and opens a section's `index.md` from its own row. See [Compact sidebar](#compact-sidebar). |
+| `exclude` | list of names | none | Files and folders that are neither shown nor served, and that `mada build` leaves out. A name such as `"raw-images"` matches at any depth; `"guides/old"` is one path. Letter case is ignored. |
 | `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
 | `mermaidAddons` | list of names | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. See [Diagram add-ons](#diagram-add-ons). The `--mermaid-addons` option overrides it for one run. |
 | `nowrapColumns` | list of header texts | none | Table columns whose cells stay on one line, such as short codes, numbers and dates. A column is picked by its header text, case ignored, in every table of the site. A table that grows too wide scrolls sideways. On a site with two languages, list both headers: `["Code", "Kode"]`. The `--nowrap-columns` option overrides it for one run. |
@@ -343,7 +394,7 @@ The full list is the `LABELS` object near the top of [serve/assets/app.js](serve
 
 ## Icons
 
-Icons come from [Lucide](https://lucide.dev/icons). Use the icon's name as shown on that site, in lowercase with dashes: `rocket`, `book-open`, `list-checks`, `circle-help`.
+Icons come from [Lucide](https://lucide.dev/icons). Use the icon's name as shown on that site, in lowercase with dashes: `rocket`, `book-open`, `list-checks`, `circle-help`. The spelling used in code, such as `BookOpen`, works too.
 
 An unknown name shows no icon. Nothing breaks, so check the spelling if an icon is missing.
 
@@ -496,7 +547,7 @@ mada reports problems in the terminal or on the page:
 | `mada.json is not valid JSON` | A syntax error in the settings. The message gives the line and column. | Look for a trailing comma or single quotes. |
 | `"password" in mada.json is not a hash made by mada` | `password` was typed by hand or damaged. mada won't start rather than serve the site unprotected. | Run `mada <folder> --password`. |
 | `mada.json must contain a JSON object` | The file holds something else, such as a list. | Wrap the settings in `{ }`. |
-| `Skipping invalid …/_folder.json` | A folder's settings file is broken. The section still shows, with default settings. | Fix the JSON in that file. |
+| `Skipping invalid …/meta.json` | A folder's settings file is broken. The section still shows, with default settings. | Fix the JSON in that file. |
 | "Could not load the configuration" (on the page) | The page couldn't read the site settings. The reason is shown below. | Fix `mada.json`. While mada is serving, the page then offers a refresh; otherwise reload it. |
 | "This page is not available in … yet" (on the page) | The page has no translation for the reader's language. | Add `name.<language>.md`, or leave it: the default language is shown. |
 | "Page not found" (on the page) | The address doesn't match any page. Similar pages are suggested. | Check the link. Pages that were renamed get a new address. |

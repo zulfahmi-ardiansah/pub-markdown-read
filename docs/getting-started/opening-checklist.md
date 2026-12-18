@@ -2,7 +2,7 @@
 title: Daftar Periksa Pembukaan
 sidebarTitle: Pembukaan
 description: Langkah membuka kedai setiap pagi, berurutan dari pintu hingga mesin kasir.
-sidebarIcon: list-checks
+icon: list-checks
 sidebarOrder: 1
 ---
 

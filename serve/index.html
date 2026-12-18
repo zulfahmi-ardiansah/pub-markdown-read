@@ -94,7 +94,7 @@
          x-effect="$el.inert = !wide && !drawerOpen">
 
     <!-- Brand -->
-    <div class="flex items-center gap-3 px-4 pb-4 pt-5">
+    <div class="flex items-center gap-3 px-3 pb-4 pt-5">
       <a href="#/" class="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1">
         <template x-if="logoSrc">
           <img :src="logoSrc" alt="" class="h-8 w-auto max-w-[9rem] shrink-0 object-contain">
@@ -106,13 +106,14 @@
         <span class="min-w-0" x-show="site.showName || !logoSrc">
           <span class="block truncate text-sm font-semibold leading-5 text-white" x-text="site.name"></span>
         </span>
+        <span x-show="site.version" class="shrink-0 text-xs leading-5 text-shell-muted" x-text="site.version"></span>
       </a>
       <button type="button" class="grid size-[44px] place-items-center rounded-lg text-shell-muted hover:bg-white/10 hover:text-white lg:hidden"
               @click="drawerOpen = false" :aria-label="L.closeMenu" x-html="icon('x', 18)"></button>
     </div>
 
-    <!-- Search, and one button that collapses or expands every section of the tree below -->
-    <div class="flex gap-2 px-4">
+    <!-- Search, and one button that collapses or expands every section of the tree below. -->
+    <div class="flex gap-2 px-3">
       <button type="button" @click="openSearch()"
               class="flex h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-white/[0.08] px-3 text-sm text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white lg:h-9">
         <span x-html="icon('search', 16)"></span>
@@ -128,12 +129,63 @@
               x-html="icon(anyFolderOpen ? 'chevrons-down-up' : 'chevrons-up-down', 16)"></button>
     </div>
 
+    <!-- Module switcher: only when a folder is marked "module": true -->
+    <div class="relative mt-4 px-3" x-show="modules.length" x-data="{ modulesOpen: false }"
+         @click.outside="modulesOpen = false"
+         @keydown.escape.stop="if (modulesOpen) { modulesOpen = false; $refs.modulesBtn.focus(); }">
+      <!-- The heading of the tree below: same columns as its rows, so the sidebar reads as one list. -->
+      <button type="button" x-ref="modulesBtn" @click="modulesOpen = !modulesOpen" :aria-expanded="modulesOpen.toString()"
+              aria-controls="modules-panel" :aria-label="L.switchModule + ': ' + moduleOption.title" :title="L.switchModule"
+              class="flex min-h-[44px] w-full items-center gap-3 rounded-lg py-2 pl-3 pr-2 text-left text-sm font-semibold leading-5 text-white transition-colors hover:bg-white/[0.08] lg:min-h-9"
+              :class="modulesOpen ? 'bg-white/[0.08]' : ''">
+        <span class="flex h-5 items-center text-accent-shell" x-html="icon(moduleOption.icon, 16)"></span>
+        <span class="min-w-0 flex-1 text-pretty" x-text="moduleOption.title"></span>
+        <span class="flex h-5 shrink-0 items-center text-shell-muted" x-html="icon('chevrons-up-down', 14)"></span>
+      </button>
+      <div id="modules-panel" x-show="modulesOpen" x-cloak
+           x-transition:enter="pop-enter" x-transition:enter-start="pop-from"
+           x-transition:leave="pop-leave" x-transition:leave-end="pop-from"
+           class="absolute inset-x-3 top-full z-30 mt-1 max-h-[60vh] origin-top overflow-y-auto rounded-xl border border-line bg-sheet p-1.5 text-ink shadow-xl shadow-black/25">
+        <ul>
+          <template x-for="m in moduleOptions" :key="m.key">
+            <li>
+              <a :href="m.href" @click="modulesOpen = false" :aria-current="m.key === moduleOption.key ? 'true' : null"
+                 class="group flex min-h-[44px] items-center gap-2.5 rounded-lg px-2.5 text-sm text-body transition-colors hover:bg-surface aria-[current]:font-medium aria-[current]:text-ink lg:min-h-9">
+                <span class="flex w-4 shrink-0 text-muted group-aria-[current]:text-accent" x-html="icon(m.icon, 16)"></span>
+                <span class="min-w-0 flex-1" x-text="m.title"></span>
+                <span class="text-accent" x-show="m.key === moduleOption.key" x-html="icon('check', 14)"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </div>
+
     <!-- Tree -->
-    <nav x-ref="sidebarNav" class="mt-4 flex-1 overflow-y-auto px-3 pb-4" :aria-label="L.navLabel">
+    <nav x-ref="sidebarNav" class="flex-1 overflow-y-auto px-3 pb-4" :class="modules.length ? 'mt-1' : 'mt-4'" :aria-label="L.navLabel">
       <ul>
         <template x-for="row in visibleRows" :key="row.key">
           <li class="py-0.5" :style="guideStyle(row.depth)">
-            <template x-if="row.folder">
+            <!-- A folder with a page of its own: the row opens the page, the arrow folds the section. -->
+            <template x-if="row.folder && row.path">
+              <div class="relative flex items-start rounded-lg text-sm leading-5 transition-colors"
+                   :class="row.path === page.path
+                     ? 'bg-accent-shell/15 font-medium text-white ring-1 ring-inset ring-accent-shell/20 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent-shell'
+                     : 'text-shell-fg hover:bg-white/[0.08] hover:text-white'">
+                <a :href="href(row.path)" @click="onFolderLink($event, row)" :style="indentStyle(row.depth)"
+                   :data-active="row.path === page.path" :aria-current="row.path === page.path ? 'page' : null"
+                   class="flex min-h-[44px] min-w-0 flex-1 items-start gap-3 rounded-lg py-3 lg:min-h-0 lg:py-2">
+                  <span x-show="row.icon" class="flex h-5 items-center" :class="row.path === page.path ? 'text-accent-shell' : 'text-shell-muted'" x-html="icon(row.icon)"></span>
+                  <span class="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]" x-text="t(row.title)"></span>
+                </a>
+                <button type="button" @click="toggleFolder(row.key)" :aria-expanded="!!openFolders[row.key]"
+                        :aria-label="t(row.title)"
+                        class="grid min-h-[44px] w-[44px] shrink-0 place-items-center rounded-lg text-shell-muted/60 hover:text-white lg:min-h-9 lg:w-8">
+                  <span class="flex transition-transform duration-150" :class="openFolders[row.key] ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
+                </button>
+              </div>
+            </template>
+            <template x-if="row.folder && !row.path">
               <button type="button" @click="toggleFolder(row.key)" :style="indentStyle(row.depth)"
                       :aria-expanded="!!openFolders[row.key]"
                       class="flex min-h-[44px] w-full items-start gap-3 rounded-lg py-3 pr-2 text-left text-sm leading-5 text-shell-fg transition-colors hover:bg-white/[0.08] hover:text-white lg:min-h-0 lg:py-2">
@@ -357,6 +409,12 @@
                       <span :class="copied ? 'text-success' : 'text-muted'" x-html="icon(copied ? 'check' : 'copy', 14)"></span>
                       <span x-text="copied ? L.copied : L.copyMarkdown"></span>
                     </button>
+                    <!-- The whole module as a document: "download" in its meta.json -->
+                    <a x-show="downloadHref" :href="downloadHref" download :title="L.downloadDocument + ': ' + moduleOption.title"
+                       class="inline-flex h-[44px] items-center gap-2 rounded-md border border-line bg-sheet px-3 lg:h-8 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface">
+                      <span class="text-muted" x-html="icon('download', 14)"></span>
+                      <span x-text="L.downloadDocument"></span>
+                    </a>
                     <span x-show="readingMinutes" class="inline-flex h-[44px] items-center gap-2 px-2 lg:h-8 text-[0.8125rem] text-muted">
                       <span x-html="icon('clock', 14)"></span><span x-text="readingText()"></span>
                     </span>
