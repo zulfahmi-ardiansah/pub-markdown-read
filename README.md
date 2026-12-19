@@ -317,7 +317,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `shell` | navy | Colour of the frame around the page. |
 | `fontSize` | `15` | Reading text size, from 12 to 24. |
 | `sidebarLabels` | `"title"` | `"filename"` labels the sidebar with file and folder names instead of titles. |
-| `sidebarCompact` | `false` | `true` shows a folder with one page as that page, and opens a section's `index.md` from its own row. |
+| `sidebarCompact` | `false` | `true` shows a folder with one page as that page, and opens a section's `index.md` or `entry` from its own row. |
 | `exclude` | none | Files and folders that are neither shown nor served. |
 | `version` | none | A short label with the site name. |
 | `versionPosition` | `"beside"` | Where the version sits: `"beside"` the name or `"below"` it. |

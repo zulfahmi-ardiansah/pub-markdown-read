@@ -215,7 +215,8 @@ With `"sidebarLabels": "filename"`, a section is labelled with its folder name e
 When every page sits in a folder of its own, next to its images, the sidebar gets a section for each page. With `"sidebarCompact": true` in `mada.json`:
 
 - a folder that holds a single page is shown as that page;
-- a folder with an `index.md` opens it from the section's own row, instead of listing it below.
+- a folder with an `index.md` opens it from the section's own row, instead of listing it below;
+- a folder whose `meta.json` names an `entry` does the same with that page. Modules keep their `entry` in the list.
 
 ---
 
@@ -342,7 +343,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `shell` | colour, or `light` and `dark` colours | navy | The colour of the frame around the page and behind the sidebar. |
 | `fontSize` | number | `15` | The reading text size in pixels, from 12 to 24. Headings, tables and code follow it. Readers can still change it in Preferences. |
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
-| `sidebarCompact` | `true` or `false` | `false` | Shows a folder with one page as that page, and opens a section's `index.md` from its own row. See [Compact sidebar](#compact-sidebar). |
+| `sidebarCompact` | `true` or `false` | `false` | Shows a folder with one page as that page, and opens a section's `index.md` or `entry` from its own row. See [Compact sidebar](#compact-sidebar). |
 | `exclude` | list of names | none | Files and folders that are neither shown nor served, and that `mada build` leaves out. A name such as `"raw-images"` matches at any depth; `"guides/old"` is one path. Letter case is ignored. |
 | `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
 | `mermaidAddons` | list of names | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. See [Diagram add-ons](#diagram-add-ons). The `--mermaid-addons` option overrides it for one run. |
