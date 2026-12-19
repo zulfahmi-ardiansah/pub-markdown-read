@@ -291,6 +291,7 @@ let lightboxOpener = null; // the page image or diagram the lightbox shows, whic
 let lightboxDrag = null; // { startX, startY, x, y } while an enlarged image is dragged
 const LIGHTBOX_MIN = 0.25;
 const LIGHTBOX_MAX = 8;
+const LIGHTBOX_DRAWING = { w: 960, h: 600 }; // a smaller SVG opens enlarged to fit this
 const iconCache = new Map(); // `${name}:${size}:${stroke}` -> SVG markup
 let mermaidLoad = null; // Promise<mermaid>, once a page has asked for it
 const addonLoads = new Map(); // add-on name -> Promise, once a diagram has needed it
@@ -638,6 +639,8 @@ function mermaidConfig(article) {
   };
 }
 
+const DIAGRAM_MARGIN = 24; // around a diagram in the lightbox, in its own units
+
 /* A drawn diagram as an image address for the lightbox: its SVG with a margin, on the sheet colour, sized
    to its drawing so the lightbox can scale it to the screen. */
 function diagramImage(block) {
@@ -646,7 +649,7 @@ function diagramImage(block) {
   const copy = svg.cloneNode(true);
   const box = (copy.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
   if (box.length === 4 && box.every(Number.isFinite)) {
-    const pad = 24;
+    const pad = DIAGRAM_MARGIN;
     const [x, y, w, h] = box;
     copy.setAttribute('viewBox', `${x - pad} ${y - pad} ${w + 2 * pad} ${h + 2 * pad}`);
     copy.setAttribute('width', w + 2 * pad);
@@ -655,6 +658,19 @@ function diagramImage(block) {
   copy.style.maxWidth = '';
   copy.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim();
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+}
+
+/* The largest size an image opens at in the lightbox; the screen can make it smaller. That is its own size, so
+   a screenshot stays sharp, also inside an SVG. A small SVG loses nothing by growing, so it opens larger.
+   null when the size is unknown: the image then fills the screen. */
+function lightboxSize(el, diagram, src) {
+  const box = diagram ? el.querySelector('svg')?.viewBox.baseVal : null;
+  const w = box ? box.width + 2 * DIAGRAM_MARGIN : el.naturalWidth;
+  const h = box ? box.height + 2 * DIAGRAM_MARGIN : el.naturalHeight;
+  if (!w || !h) return null;
+  const svg = diagram || /\.svg(?:[?#]|$)/i.test(src);
+  const grow = svg ? Math.max(1, Math.min(LIGHTBOX_DRAWING.w / w, LIGHTBOX_DRAWING.h / h)) : 1;
+  return { w: w * grow, h: h * grow };
 }
 
 /* Colour of the sidebar's nesting guide lines. */
@@ -1488,9 +1504,7 @@ function app() {
       lightboxOpener = el;
       const diagram = el.classList.contains('diagram');
       const src = diagram ? diagramImage(el) : (el.currentSrc || el.src);
-      // A photo or screenshot is never enlarged past its own pixels; an SVG has no fixed size, so it fills the screen.
-      const svg = diagram || /\.svg(?:[?#]|$)/i.test(src);
-      const natural = !svg && el.naturalWidth ? { w: el.naturalWidth, h: el.naturalHeight } : null;
+      const natural = lightboxSize(el, diagram, src);
       const alt = diagram ? el.getAttribute('aria-label') : el.alt;
       Object.assign(this.lightbox, { open: true, src, alt: alt || '', natural, scale: 1, x: 0, y: 0, dragging: false });
       this.$nextTick(() => this.$refs.lightboxClose.focus());
