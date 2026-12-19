@@ -123,7 +123,7 @@ function normalizeConfig(cfg) {
 
 const LABELS = {
   id: {
-    search: 'Cari',
+    search: 'Cari dan temukan',
     searchPlaceholder: 'Cari dokumentasi…',
     searchIndexing: 'Menyiapkan indeks pencarian…',
     searchEmpty: 'Ketik untuk mencari di semua halaman.',
@@ -195,7 +195,7 @@ const LABELS = {
     callout: { note: 'Catatan', tip: 'Tips', important: 'Penting', warning: 'Peringatan', caution: 'Hati-hati' },
   },
   en: {
-    search: 'Search',
+    search: 'Search and discover',
     searchPlaceholder: 'Search documentation…',
     searchIndexing: 'Building search index…',
     searchEmpty: 'Type to search across every page.',
@@ -731,6 +731,7 @@ function app() {
     thumb: { start: 0, length: 0 },
     headingEls: [],
     spyQueued: false,
+    tip: { open: false, text: '', x: 0, y: 0 },
     search: { open: false, query: '', loading: false, results: [], active: 0 },
 
     /* ---------- setup ---------- */
@@ -743,6 +744,7 @@ function app() {
       this.$refs.sheet.addEventListener('scroll', () => this.queueSpy(), { passive: true });
       window.addEventListener('resize', () => this.queueSpy(), { passive: true });
       window.addEventListener('keydown', (e) => this.onGlobalKey(e));
+      this.setupTips();
       // Width changes (window resize, sidebar collapse) can make a pager title start or stop wrapping.
       new ResizeObserver(() => { if (!this.sidebarMoving) this.fitPager(); }).observe(this.$refs.sheet);
       const tocSize = new ResizeObserver(() => this.updateThumb());
@@ -1050,6 +1052,42 @@ function app() {
       return file ? this.site.docsRoot + encodePath(file) : '';
     },
 
+
+    /* ---------- tooltips ---------- */
+    /* Shows the data-tip of a control to its right, after a short rest of the pointer or on keyboard focus. */
+    setupTips() {
+      let owner = null;
+      let timer = 0;
+      const hide = () => {
+        clearTimeout(timer);
+        owner = null;
+        this.tip.open = false;
+      };
+      const show = (el) => {
+        if (!el.isConnected) return;
+        const box = el.getBoundingClientRect();
+        const sidebar = el.closest('.sidebar');
+        // In the sidebar every tip starts at its edge, so none covers a neighbouring control.
+        const right = sidebar ? sidebar.getBoundingClientRect().right : box.right;
+        this.tip = { open: true, text: el.dataset.tip, x: right + 10, y: box.top + box.height / 2 };
+      };
+      const enter = (el, delay) => {
+        if (el === owner) return;
+        hide();
+        if (!el) return;
+        owner = el;
+        timer = setTimeout(() => show(el), delay);
+      };
+      const tipOf = (e) => (e.target.closest ? e.target.closest('[data-tip]') : null);
+      document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') enter(tipOf(e), 300); });
+      document.documentElement.addEventListener('pointerleave', hide);
+      document.addEventListener('focusin', (e) => { const el = tipOf(e); if (el && el.matches(':focus-visible')) enter(el, 0); });
+      document.addEventListener('focusout', hide);
+      // After a click the same control stays quiet until the pointer leaves it.
+      document.addEventListener('pointerdown', (e) => { const el = tipOf(e); hide(); owner = el; });
+      document.addEventListener('keydown', hide);
+      window.addEventListener('resize', hide);
+    },
 
     /* ---------- sidebar ---------- */
     get visibleRows() {

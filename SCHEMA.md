@@ -388,7 +388,7 @@ Anything you leave out keeps its built-in text. The most useful keys:
 
 | Key | Built-in English text |
 | --- | --- |
-| `search` | Search |
+| `search` | Search and discover |
 | `searchPlaceholder` | Search documentation… |
 | `onThisPage` | On this page |
 | `copyMarkdown` | Copy Markdown |
