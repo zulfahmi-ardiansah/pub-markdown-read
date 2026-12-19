@@ -44,7 +44,7 @@ Usage
                                    current folder); --all stops every one
 
 Options
-  -p, --port <n>    port to listen on (default: 3000)
+  -p, --port <n>    port to listen on (default: 3000); overrides "port" in mada.json
       --host <h>    address to listen on (default: 127.0.0.1, this computer only;
                     use 0.0.0.0 to make it reachable from other devices)
       --allowed-host <name>
@@ -118,7 +118,7 @@ function fail(message) {
 
 function parseArgs(argv) {
   const opts = {
-    command: 'serve', folder: '.', port: 3000, host: '127.0.0.1', open: false, out: 'dist',
+    command: 'serve', folder: '.', port: undefined, host: '127.0.0.1', open: false, out: 'dist',
     password: false, removePassword: false, noPassword: false, allowedHosts: [], detach: false, all: false,
   };
   // Settings given on the command line; they take precedence over the folder's mada.json.
@@ -143,7 +143,12 @@ function parseArgs(argv) {
     switch (arg) {
       case '-h': case '--help': console.log(HELP); process.exit(0); break;
       case '-v': case '--version': console.log(pkg.version); process.exit(0); break;
-      case '-p': case '--port': opts.port = takeValue(); break;
+      case '-p': case '--port': {
+        const value = takeValue();
+        opts.port = parsePort(value);
+        if (opts.port === undefined) fail(`invalid port "${value}".`);
+        break;
+      }
       case '--host': opts.host = takeValue(); break;
       case '--allowed-host': opts.allowedHosts.push(takeValue().toLowerCase()); break;
       case '-o': case '--open': opts.open = flag(); break;
@@ -205,10 +210,25 @@ function parseArgs(argv) {
   if (positional.length > 1) fail(`expected one folder, got: ${positional.join(' ')}`);
   if (positional[0]) opts.folder = positional[0];
 
-  const port = Number(opts.port);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`invalid port "${opts.port}".`);
-  opts.port = port;
   return opts;
+}
+
+const DEFAULT_PORT = 3000;
+
+/* A port given as a number or as digits in text; undefined when it is not one. 0 lets the system pick. */
+function parsePort(value) {
+  const port = /^\d+$/.test(String(value)) ? Number(value) : NaN;
+  return port <= 65535 ? port : undefined;
+}
+
+/* The port to listen on: --port, then "port" in mada.json, then the default. */
+function resolvePort(opts, settings) {
+  if (opts.port !== undefined) return opts.port;
+  const value = settings.port;
+  if (value === undefined || value === null || value === '') return DEFAULT_PORT;
+  const port = parsePort(value);
+  if (port === undefined) fail(`invalid "port" in mada.json: ${JSON.stringify(value)}. Use a number from 0 to 65535.`);
+  return port;
 }
 
 /* The folder to publish, checked once at start. */
@@ -477,19 +497,20 @@ function openBrowser(url) {
 function serve(opts) {
   const root = resolveRoot(opts.folder);
   const settings = readSettingsOrExit(root, opts.overrides);
+  const listenPort = resolvePort(opts, settings);
   const watcher = live.watchFolder(root);
   const sidebar = cache.sidebarCache(root, watcher, (msg) => console.warn(`mada: ${msg}`));
   const { scan } = sidebar.get(settings); // also reads every page once, so the first readers wait less
 
   const server = http.createServer(createHandler(root, opts, watcher, sidebar, settings));
   server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') fail(`port ${opts.port} is already in use. Try --port ${opts.port + 1}.`);
-    if (err.code === 'EACCES') fail(`no permission to use port ${opts.port}. Ports below 1024 usually need admin rights.`);
+    if (err.code === 'EADDRINUSE') fail(`port ${listenPort} is already in use. Try --port ${listenPort + 1}.`);
+    if (err.code === 'EACCES') fail(`no permission to use port ${listenPort}. Ports below 1024 usually need admin rights.`);
     fail(err.message);
   });
   // Started by --detach: the output goes to this log, and the starting mada waits for word that it listens.
   const backgroundLog = process.env[background.LOG_ENV];
-  server.listen(opts.port, opts.host, () => {
+  server.listen(listenPort, opts.host, () => {
     const port = server.address().port;
     const urls = urlsFor(opts.host, port);
     console.log(`\n  mada is serving ${root}${backgroundLog ? ' in the background' : ''}\n`);

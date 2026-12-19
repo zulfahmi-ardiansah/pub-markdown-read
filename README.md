@@ -224,7 +224,7 @@ mada keeps a small record of each background site, and its output, in `~/.mada/r
 | Argument | Required | Default | Description |
 | --- | --- | --- | --- |
 | `[folder]` | no | `.` | The folder to serve or build. |
-| `-p`, `--port <n>` | no | `3000` | The port to listen on. |
+| `-p`, `--port <n>` | no | `3000` | The port to listen on. Overrides `port` in `mada.json`. |
 | `--host <address>` | no | `127.0.0.1` | The address to listen on. `127.0.0.1` means this computer only; `0.0.0.0` makes the site reachable from other devices. |
 | `--allowed-host <name>` | no | none | Also answer requests made to this host name, such as `docs.example.com` behind a reverse proxy. Repeat it for more names. `localhost`, IP addresses and the computer's own name always work. |
 | `-o`, `--open` | no | off | Open the site in the default browser. |
@@ -327,6 +327,7 @@ All settings live in `mada.json` in the served folder, and all of them are optio
 | `mermaidAddons` | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. `--mermaid-addons` overrides it for one run. |
 | `nowrapColumns` | none | Table columns that stay on one line, named by their header text. `--nowrap-columns` overrides it for one run. |
 | `liveReload` | `true` | `false` hides the refresh notice that open pages show when files change, like `--no-live-reload`. |
+| `port` | `3000` | The port `mada` listens on. `--port` overrides it for one run. |
 | `subtitleFromParagraph` | `true` | `false` keeps a page's first paragraph in the page instead of showing it under the title, like `--no-paragraph-subtitle`. |
 | `password` | none | Written by `--password`: a hash, never the password. Don't edit it by hand. |
 
@@ -495,7 +496,7 @@ npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/r
 
 **Cause:** another program, or another mada, is using the port.
 
-**Solution:** choose another port with `--port 3001`, or stop the other program.
+**Solution:** choose another port with `--port 3001` or `"port": 3001` in `mada.json`, or stop the other program.
 
 ### `mada: no permission to use port 80`
 
