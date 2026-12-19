@@ -19,6 +19,10 @@ The brew ratio compares the weight of ground coffee with the weight of espresso 
 | 2 | Double | 18 g | 36 g | 1:2 |
 | 3 | Ristretto | 18 g | 27 g | 1:1.5 |
 
+The second number of the ratio is the yield divided by the dose:
+
+$$\text{Ratio} = \frac{\text{Yield}}{\text{Dose}} = \frac{36}{18} = 2$$
+
 ### Grind
 
 A grind that is too fine makes the flow slow and the taste bitter. A grind that is too coarse makes the flow fast and the taste sour. Change the grinder one step at a time, then test again.

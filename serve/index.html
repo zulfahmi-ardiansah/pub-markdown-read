@@ -8,7 +8,7 @@
      plugins, forms or frames. Alpine.js needs 'unsafe-eval'; Tailwind's browser build injects styles, hence
      'unsafe-inline' for styles. Markdown images may come from any https: host.
      To serve docs or images from another origin, add it to connect-src / img-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-eval' 'sha256-ALWLsiyukeOkR8XKuImz1NcpN0/VFfJW0CjdgOAnOjs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net/npm/@iconify-json/; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-eval' 'sha256-ALWLsiyukeOkR8XKuImz1NcpN0/VFfJW0CjdgOAnOjs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net/npm/katex@0.19.1/; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/katex@0.19.1/; img-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net/npm/@iconify-json/; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <!-- Hashes of the Mermaid add-ons that are ES modules (MERMAID_ADDONS in assets/app.js), so the browser checks each file
      they load, as it checks the scripts below. The Content-Security-Policy above allows this block by the sha256 hash
      of its exact text: after any change inside it, even to spacing, recompute that hash. -->
@@ -320,7 +320,7 @@
       </header>
 
       <!-- "On this page" where the column on the right has no room: the current section, and the list on demand. -->
-      <div x-ref="tocBar" class="sticky top-12 z-20 xl:hidden" x-show="page.status === 'ok' && page.toc.length" x-cloak
+      <div x-ref="tocBar" class="sticky top-12 z-20 xl:hidden" x-show="page.status === 'ok' && !page.drawing && page.toc.length" x-cloak
            @click.outside="tocOpen = false" @keydown.escape.stop="if (tocOpen) { tocOpen = false; $refs.tocBtn.focus(); }">
         <button type="button" x-ref="tocBtn" @click="tocOpen = !tocOpen" :aria-expanded="tocOpen.toString()" aria-controls="toc-panel"
                 :aria-label="L.onThisPage + (tocCurrent ? ': ' + tocCurrent.text : '')"
@@ -358,7 +358,7 @@
         <div class="bg-grid pointer-events-none absolute inset-x-0 top-0 h-80" aria-hidden="true"></div>
 
         <div class="relative flex justify-center gap-15 px-5 sm:px-8 lg:px-10">
-          <main class="reading-col w-full min-w-0 pb-12 pt-8 lg:pt-10">
+          <main class="reading-col relative w-full min-w-0 pb-12 pt-8 lg:pt-10">
 
             <!-- Config failed: same anatomy as a page, with red reserved for the error itself. -->
             <template x-if="manifestError">
@@ -380,9 +380,9 @@
               </div>
             </template>
 
-            <!-- Loading -->
-            <template x-if="!manifestError && page.status === 'loading'">
-              <div class="skeleton-delay"><div class="animate-pulse space-y-4" aria-busy="true" :aria-label="L.loading">
+            <!-- Loading, and over a page whose diagrams and formulas are still being drawn -->
+            <template x-if="!manifestError && (page.status === 'loading' || page.drawing)">
+              <div class="skeleton-delay absolute inset-x-0 top-8 lg:top-10"><div class="animate-pulse space-y-4" aria-busy="true" :aria-label="L.loading">
                 <div class="h-9 w-2/5 rounded-lg bg-surface-2"></div>
                 <div class="h-5 w-3/5 rounded-md bg-surface-2"></div>
                 <div class="h-8 w-36 rounded-lg bg-surface-2"></div>
@@ -440,7 +440,7 @@
 
             <!-- Page -->
             <template x-if="!manifestError && page.status === 'ok'">
-              <div class="page-enter">
+              <div :class="page.drawing ? 'page-drawing' : 'page-enter'">
                 <header class="border-b border-line pb-6">
                   <h1 class="page-title font-semibold tracking-tight text-ink" x-text="page.title"></h1>
                   <p x-show="page.description" class="page-lede mt-4 text-muted" x-text="page.description"></p>
@@ -502,7 +502,7 @@
 
           <!-- ================= On this page ================= -->
           <aside class="hidden w-56 shrink-0 xl:block">
-            <div x-ref="tocBox" class="toc-box sticky top-12 max-h-[calc(100vh-4.5rem)] overflow-y-auto pb-14 pt-8 lg:pt-10" x-show="page.status === 'ok' && page.toc.length">
+            <div x-ref="tocBox" class="toc-box sticky top-12 max-h-[calc(100vh-4.5rem)] overflow-y-auto pb-14 pt-8 lg:pt-10" x-show="page.status === 'ok' && !page.drawing && page.toc.length">
               <p class="mb-4 flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">
                 <span x-html="icon('text-align-start', 14)"></span><span x-text="L.onThisPage"></span>
               </p>

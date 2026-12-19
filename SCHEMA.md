@@ -535,6 +535,25 @@ architecture-beta
 
 When an add-on is off, a diagram that asks for its layout is drawn with the standard layout, a `zenuml` diagram shows "This diagram could not be drawn", and its icons show as question marks.
 
+### Formulas
+
+Formulas are written in LaTeX and drawn with [KaTeX](https://katex.org). Put a formula between single dollar signs to keep it in the sentence, or between double ones to give it its own line:
+
+```markdown
+The yield is $18 \times 2 = 36$ grams.
+
+$$\text{Ratio} = \frac{\text{Yield}}{\text{Dose}}$$
+```
+
+| Good to know | Details |
+| --- | --- |
+| Where | In paragraphs, lists and table cells. In a table, write `\vert` instead of the bar character. |
+| Prices | `$5` and `$10` in a sentence stay as they are. Write `\$` when a dollar sign is still read as a formula. |
+| Spaces | No space right inside single dollar signs: `$x + y$`, not `$ x + y $`. |
+| Mistakes | A formula that can't be read shows its source. Point at it to see the reason. |
+| Loading | KaTeX is downloaded only for pages with a formula, about 0.1 MB the first time. Without internet access, the source is shown. |
+| Support | KaTeX covers most of LaTeX's math; see [its list](https://katex.org/docs/support_table). |
+
 ### Other extras
 
 | Extra | How to write it |

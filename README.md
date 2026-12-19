@@ -22,6 +22,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Reading:** a table of contents that follows your scroll position, a link on every heading, an estimated reading time and a button that copies the page as Markdown.
 - **Markdown:** tables, GitHub-style callouts (`> [!NOTE]`), highlighted code, images, collapsible `<details>` blocks and links between pages.
 - **Diagrams:** a ` ```mermaid ` code block becomes a [Mermaid](https://mermaid.js.org) diagram in the site's colours. It follows the theme and opens in the lightbox. Extra layouts (ELK, tidy tree), ZenUML and icon packs can be turned on when needed. See [SCHEMA.md](SCHEMA.md#diagrams).
+- **Formulas:** LaTeX between `$…$` or `$$…$$` is drawn with [KaTeX](https://katex.org). See [SCHEMA.md](SCHEMA.md#formulas).
 - **Images:** click an image to open it in a lightbox, then zoom with the buttons, the mouse wheel or <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd>, and drag to look around.
 - **Languages:** put a translation next to the original (`setup.md` and `setup.en.md`) and readers get a language switch. Pages without a translation fall back to the default language, with a notice.
 - **Preferences:** readers choose a light, dark or system theme and a text size, and can collapse the sidebar. The choices are remembered.
@@ -63,7 +64,7 @@ mada is meant to be pointed at a folder and left running, so it is strict about 
 
 ### Browser
 
-Readers need a modern browser with internet access. The viewer loads its libraries (Alpine.js, markdown-it, DOMPurify, MiniSearch, Lucide icons, highlight.js and Tailwind) from the jsDelivr CDN, and the Inter font from Google Fonts. Mermaid comes from the same CDN, only for pages that have a diagram. Each script is pinned to an exact version and checked with a hash. See [Libraries](#libraries) for what each one does and its license.
+Readers need a modern browser with internet access. The viewer loads its libraries (Alpine.js, markdown-it, DOMPurify, MiniSearch, Lucide icons, highlight.js and Tailwind) from the jsDelivr CDN, and the Inter font from Google Fonts. Mermaid and KaTeX come from the same CDN, only for pages that have a diagram or a formula. Each script is pinned to an exact version and checked with a hash. See [Libraries](#libraries) for what each one does and its license.
 
 ---
 
@@ -452,6 +453,7 @@ The server uses only what comes with Node.js. Everything below runs in the reade
 | [highlight.js](https://highlightjs.org) | Syntax highlighting in code blocks. | BSD-3-Clause |
 | [Tailwind CSS](https://tailwindcss.com) | Lays out and styles the viewer (its in-browser build). | MIT |
 | [Mermaid](https://mermaid.js.org) | Draws ` ```mermaid ` diagrams. Loaded only for pages that have one. | MIT |
+| [KaTeX](https://katex.org) | Draws LaTeX formulas, with its own fonts. Loaded only for pages that have one. | MIT; fonts SIL OFL 1.1 |
 | [Mermaid ELK layout](https://www.npmjs.com/package/@mermaid-js/layout-elk) | The `elk` diagram add-on. It includes [elkjs](https://github.com/kieler/elkjs). | MIT; elkjs is EPL-2.0 or GPL-3.0-or-later |
 | [Mermaid tidy-tree layout](https://www.npmjs.com/package/@mermaid-js/layout-tidy-tree) | The `tidy-tree` diagram add-on. | MIT |
 | [Mermaid ZenUML](https://www.npmjs.com/package/@mermaid-js/mermaid-zenuml) | The `zenuml` diagram add-on. | MIT |
@@ -461,7 +463,7 @@ The server uses only what comes with Node.js. Everything below runs in the reade
 
 The diagram add-ons load only when `mermaidAddons` turns them on and a page uses them.
 
-The versions are pinned in [serve/index.html](serve/index.html), and Mermaid's and the add-ons' in [serve/assets/app.js](serve/assets/app.js) (`MERMAID_URL`, `MERMAID_ADDONS`).
+The versions are pinned in [serve/index.html](serve/index.html), and those of Mermaid, its add-ons and KaTeX in [serve/assets/app.js](serve/assets/app.js) (`MERMAID_URL`, `MERMAID_ADDONS`, `KATEX`).
 
 ---
 

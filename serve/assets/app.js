@@ -13,7 +13,8 @@
  *
  * Security: rendered Markdown passes through DOMPurify before it reaches the page; only pages listed
  * in docs.json are fetched; search snippets are escaped before matches are marked. Mermaid diagrams
- * are drawn by Mermaid in its strict mode, fetched only for pages that have one.
+ * are drawn by Mermaid in its strict mode, fetched only for pages that have one. Formulas are drawn by
+ * KaTeX with its trusted commands (links, HTML) off, also fetched only when needed.
  */
 
 /* ---------- Constants and labels ---------- */
@@ -50,6 +51,14 @@ const MERMAID_SRI = 'sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZ
  * Content-Security-Policy of index.html.
  */
 const CDN_NPM = 'https://cdn.jsdelivr.net/npm/';
+/* KaTeX draws LaTeX formulas; fetched only when a page has one. Its style sheet loads fonts from the same
+   folder. When the version changes, change it in the Content-Security-Policy of index.html too. */
+const KATEX = {
+  script: 'katex@0.19.1/dist/katex.min.js',
+  scriptIntegrity: 'sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE',
+  style: 'katex@0.19.1/dist/katex.min.css',
+  styleIntegrity: 'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG',
+};
 const MERMAID_ADDONS = {
   elk: {
     needed: /\belk\b/i, // layout: elk, flowchart-elk, elk.stress …
@@ -141,6 +150,7 @@ const LABELS = {
     enlargeImage: 'Perbesar gambar',
     diagram: 'Diagram',
     enlargeDiagram: 'Perbesar diagram',
+    mathError: 'Rumus ini tidak dapat ditampilkan.',
     diagramError: 'Diagram ini tidak dapat digambar.',
     diagramUnavailable: 'Diagram tidak dapat dimuat. Periksa koneksi internet, lalu muat ulang halaman.',
     zoomIn: 'Perbesar',
@@ -213,6 +223,7 @@ const LABELS = {
     enlargeImage: 'Enlarge image',
     diagram: 'Diagram',
     enlargeDiagram: 'Enlarge diagram',
+    mathError: 'This formula could not be shown.',
     diagramError: 'This diagram could not be drawn.',
     diagramUnavailable: 'Diagrams could not be loaded. Check the internet connection, then reload the page.',
     zoomIn: 'Zoom in',
@@ -294,6 +305,7 @@ const LIGHTBOX_MAX = 8;
 const LIGHTBOX_DRAWING = { w: 960, h: 600 }; // a smaller SVG opens enlarged to fit this
 const iconCache = new Map(); // `${name}:${size}:${stroke}` -> SVG markup
 let mermaidLoad = null; // Promise<mermaid>, once a page has asked for it
+let katexLoad = null; // Promise<katex>, likewise
 const addonLoads = new Map(); // add-on name -> Promise, once a diagram has needed it
 let iconPacksRegistered = false;
 let diagramRun = 0; // bumped by each drawDiagrams(); an older run stops when it sees a newer one
@@ -539,6 +551,83 @@ function loadMermaid() {
   return mermaidLoad;
 }
 
+/* KaTeX and its style sheet, fetched on first use; a failed fetch is tried again on the next page. */
+function loadKatex() {
+  if (!katexLoad) {
+    const style = new Promise((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = CDN_NPM + KATEX.style;
+      link.integrity = KATEX.styleIntegrity;
+      link.crossOrigin = 'anonymous';
+      link.onload = resolve;
+      link.onerror = () => { link.remove(); reject(new Error(`${link.href} not loaded`)); };
+      document.head.appendChild(link);
+    });
+    katexLoad = Promise.all([loadScript(CDN_NPM + KATEX.script, KATEX.scriptIntegrity), style])
+      .then(() => window.katex || Promise.reject(new Error('katex missing')));
+    katexLoad.catch(() => { katexLoad = null; });
+  }
+  return katexLoad;
+}
+
+/**
+ * Teaches markdown-it $inline$ and $$display$$ formulas. They become placeholders holding the LaTeX source,
+ * which drawMath() replaces. A single $ only opens a formula when it cannot be a price: no letter or digit
+ * before it, no space after it, and a closing $ with no space before it and no digit after it.
+ */
+function mathPlugin(parser) {
+  parser.block.ruler.before('fence', 'math_block', (state, startLine, endLine, silent) => {
+    if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+    const lineAt = (n) => state.src.slice(state.bMarks[n] + state.tShift[n], state.eMarks[n]).trimEnd();
+    const first = lineAt(startLine);
+    if (!first.startsWith('$$')) return false;
+    const lines = [first.slice(2)];
+    let line = startLine;
+    while (!lines[lines.length - 1].includes('$$')) {
+      line += 1;
+      if (line >= endLine || (!state.isEmpty(line) && state.sCount[line] < state.blkIndent)) return false;
+      lines.push(lineAt(line));
+    }
+    const last = lines[lines.length - 1];
+    if (last.indexOf('$$') !== last.length - 2) return false; // text after the formula: an inline one
+    lines[lines.length - 1] = last.slice(0, -2);
+    const source = lines.join('\n').trim();
+    if (!source) return false;
+    if (silent) return true;
+    const token = state.push('math_block', 'div', 0);
+    token.block = true;
+    token.content = source;
+    token.map = [startLine, line + 1];
+    state.line = line + 1;
+    return true;
+  }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
+
+  parser.inline.ruler.after('escape', 'math_inline', (state, silent) => {
+    const { src, pos } = state;
+    if (src[pos] !== '$') return false;
+    const mark = src[pos + 1] === '$' ? '$$' : '$';
+    const start = pos + mark.length;
+    let end = start;
+    while (end < state.posMax && src[end] !== '$' && src[end] !== '`') end += src[end] === '\\' ? 2 : 1;
+    if (end + mark.length > state.posMax || !src.startsWith(mark, end)) return false;
+    const source = src.slice(start, end);
+    if (!source.trim()) return false;
+    if (mark === '$' && (/[\p{L}\p{N}]$/u.test(src.slice(0, pos)) || /^\s|\s$/.test(source) || /\d/.test(src[end + 1] || ''))) return false;
+    if (!silent) {
+      const token = state.push('math_inline', 'span', 0);
+      token.content = source;
+      token.markup = mark;
+    }
+    state.pos = end + mark.length;
+    return true;
+  });
+
+  parser.renderer.rules.math_block = (tokens, i) => `<div class="math math-display">${escapeHtml(tokens[i].content)}</div>\n`;
+  parser.renderer.rules.math_inline = (tokens, i) =>
+    `<span class="math${tokens[i].markup === '$$' ? ' math-display' : ''}">${escapeHtml(tokens[i].content)}</span>`;
+}
+
 /**
  * Makes the site's add-ons ready for these diagram sources: icon packs are registered once (Mermaid fetches a
  * pack the first time a diagram uses one of its icons), and layouts and diagram types are loaded the first
@@ -639,6 +728,10 @@ function mermaidConfig(article) {
   };
 }
 
+/* The longest a page stays hidden while its diagrams and formulas are drawn. After that it shows as it is,
+   and the rest appears when ready. */
+const DRAW_WAIT_MS = 4000;
+
 const DIAGRAM_MARGIN = 24; // around a diagram in the lightbox, in its own units
 
 /* A drawn diagram as an image address for the lightbox: its SVG with a margin, on the sheet colour, sized
@@ -680,6 +773,7 @@ const GUIDE_LINE = 'rgba(255,255,255,.12)';
 function emptyPage(path = '', usedLang = '') {
   return {
     status: 'loading', // loading | ok | notfound
+    drawing: false, // true while the page is laid out but hidden, until its diagrams and formulas are drawn
     path,
     title: '',
     description: '',
@@ -771,6 +865,7 @@ function app() {
           return `<pre><code class="hljs${l ? ' language-' + escapeHtml(l) : ''}">${out}</code></pre>`;
         },
       });
+      md.use(mathPlugin);
       // ```mermaid blocks become diagram placeholders that show their code until drawDiagrams() draws them.
       const fence = md.renderer.rules.fence;
       md.renderer.rules.fence = (tokens, idx, options, env, self) => {
@@ -1313,6 +1408,7 @@ function app() {
       const title = rendered.title || (entry ? this.t(entry.title) : path);
       this.page = {
         status: 'ok',
+        drawing: /class="(?:diagram|math)\b/.test(rendered.html),
         path,
         title,
         description: rendered.description,
@@ -1329,18 +1425,34 @@ function app() {
         const article = this.$refs.article;
         const listed = new Set(rendered.toc.map((item) => item.id));
         this.headingEls = article ? [...article.querySelectorAll('h2[id], h3[id], h4[id]')].filter((el) => listed.has(el.id)) : [];
-        if (h) this.scrollToHeading(h, false);
-        else {
+        if (!h || this.page.drawing) {
           this.$refs.sheet.scrollTo({ top: 0, behavior: 'instant' });
           window.scrollTo({ top: 0, behavior: 'instant' });
         }
-        this.updateSpy();
-        // The TOC becomes visible in this same tick; measure the thumb again once it has layout.
-        requestAnimationFrame(() => { this.updateSpy(); this.fitPager(); });
+        if (!this.page.drawing) this.settlePage(h);
         const active = this.$refs.sidebarNav && this.$refs.sidebarNav.querySelector('[data-active="true"]');
         if (active) active.scrollIntoView({ block: 'nearest' });
-        this.drawDiagrams();
+        if (this.page.drawing) this.drawPage(seq);
       });
+    },
+    /* Draws the diagrams and formulas of a hidden page, then shows it in one go. */
+    async drawPage(seq) {
+      const drawn = Promise.allSettled([this.drawDiagrams(), this.drawMath()]).then(() => {
+        // Laying the formulas out starts the download of their fonts; without this wait they would pop in.
+        if (this.$refs.article) this.$refs.article.getBoundingClientRect();
+        return document.fonts && document.fonts.ready;
+      });
+      await Promise.race([drawn, new Promise((resolve) => setTimeout(resolve, DRAW_WAIT_MS))]);
+      if (seq !== this.loadSeq) return; // the reader has moved on to another page
+      this.page.drawing = false;
+      this.$nextTick(() => this.settlePage(this.parseHash().h));
+    },
+    /* A page has just become visible: go to the heading in the address, and measure what depends on layout. */
+    settlePage(h) {
+      if (h) this.scrollToHeading(h, false);
+      this.updateSpy();
+      // The TOC becomes visible in this same tick; measure the thumb again once it has layout.
+      requestAnimationFrame(() => { this.updateSpy(); this.fitPager(); });
     },
 
     openAncestors(path) {
@@ -1488,6 +1600,36 @@ function app() {
       const out = document.createElement('div');
       out.appendChild(root);
       return out.innerHTML;
+    },
+
+    /* ---------- formulas ---------- */
+    /* Draws the page's LaTeX formulas in place of their source. One that KaTeX cannot read, or that has no
+       KaTeX to draw it, keeps showing its source. Colour and size follow the text, so once is enough. */
+    async drawMath() {
+      const article = this.$refs.article;
+      const blocks = article ? [...article.querySelectorAll('.math')] : [];
+      if (!blocks.length) return;
+      let katex;
+      try {
+        katex = await loadKatex();
+      } catch (e) {
+        console.warn('mada: KaTeX could not be loaded; formulas show their source.', e);
+        return;
+      }
+      for (const block of blocks) {
+        const source = block.textContent;
+        try {
+          block.innerHTML = katex.renderToString(source, {
+            displayMode: block.classList.contains('math-display'),
+            strict: 'ignore', // accented letters in \text{} and the like are fine
+            maxSize: 50,
+          });
+        } catch (e) {
+          block.classList.add('is-error');
+          block.title = `${this.L.mathError} ${e && e.message || ''}`.trim();
+        }
+      }
+      this.updateSpy(); // formulas are taller or shorter than their source
     },
 
     /* ---------- diagrams ---------- */

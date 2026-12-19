@@ -241,6 +241,12 @@ html { scroll-behavior: smooth; }
 .doc img[data-zoom] { cursor: zoom-in; }
 .doc img[data-zoom]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* LaTeX formulas. They show their source until KaTeX has drawn them, or when it cannot. */
+.doc .math-display { display: block; margin: 1em 0; padding: .25em 0; text-align: center; overflow-x: auto; overflow-y: hidden; }
+.doc .math-display .katex-display { margin: 0; }
+.doc .math .katex { font-size: 1.1em; }
+.doc .math.is-error { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .875em; color: var(--muted); }
+
 /* Mermaid diagrams. A block shows its code until the diagram is drawn, or with the reason when it cannot be.
    Drawn, it is framed like an image and opens in the lightbox. */
 .doc .diagram { margin: 1em 0; }
@@ -531,6 +537,8 @@ mark.hit {
 
 /* A new page fades in so content does not teleport; opacity only, too quick to slow reading. */
 .page-enter { animation: fade-in 160ms var(--ease-out); }
+/* Laid out, so diagrams and formulas can be measured, but not shown until they are drawn (see loadPage in app.js). */
+.page-drawing { visibility: hidden; }
 /* The loading skeleton waits 150ms before fading in, so pages that load fast never flash it. */
 .skeleton-delay { animation: fade-in 200ms var(--ease-out) 150ms both; }
 @keyframes fade-in {

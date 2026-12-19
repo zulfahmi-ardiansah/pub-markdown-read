@@ -19,6 +19,10 @@ Rasio seduh membandingkan berat bubuk kopi dengan berat espreso yang dihasilkan.
 | 2 | Ganda | 18 g | 36 g | 1:2 |
 | 3 | *Ristretto* | 18 g | 27 g | 1:1,5 |
 
+Angka kedua pada rasio diperoleh dengan membagi hasil dengan takaran:
+
+$$\text{Rasio} = \frac{\text{Hasil}}{\text{Takaran}} = \frac{36}{18} = 2$$
+
 ### Gilingan
 
 Gilingan yang terlalu halus membuat aliran lambat dan rasa pahit. Gilingan yang terlalu kasar membuat aliran cepat dan rasa asam. Ubah setelan gilingan satu langkah setiap kali, lalu lakukan uji seduh kembali.
