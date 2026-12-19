@@ -363,6 +363,13 @@ html { scroll-behavior: smooth; }
 .doc td.nowrap { white-space: nowrap; }
 .doc tr + tr td { border-top: 1px solid var(--border); }
 .doc tbody tr:hover td { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+/* Lists and paragraphs in a cell add no space to the cell's own padding. */
+.doc table ol:last-child,
+.doc table ul:last-child,
+.doc table p:last-child { margin-bottom: 0; }
+.doc table ol:first-child,
+.doc table ul:first-child,
+.doc table p:first-child { margin-top: 0; }
 
 /* "#" link after each heading: shown on hover or focus, always faintly on touch screens. */
 .doc .heading-anchor {
@@ -449,7 +456,7 @@ mark.hit {
 /* ---------- Motion ----------
    Transform and opacity only, so motion runs on the compositor, with one deliberate exception: the
    desktop sidebar collapse (see below). Exits mirror their entrances. Frequent or keyboard-driven UI (search, Ctrl K) does not animate.
-   Durations: popover 200ms in / 150ms out, drawer and sidebar 300ms, page fade 160ms, toast 400ms. */
+   Durations: popover 200ms in / 150ms out, drawer and sidebar 300ms, sidebar sections 260ms in / 200ms out (foldRows in app.js), page fade 160ms, toast 400ms. */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entrances and exits */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* drawers and the sidebar: fast start, long settle */

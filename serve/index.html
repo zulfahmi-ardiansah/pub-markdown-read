@@ -121,10 +121,9 @@
               class="flex h-9 min-w-0 flex-1 items-center gap-3 rounded-lg bg-white/[0.08] px-3 text-sm text-shell-muted ring-1 ring-inset ring-white/[0.12] transition-colors hover:bg-white/10 hover:text-white">
         <span x-html="icon('search', 16)"></span>
         <span x-text="L.search"></span>
-        <span class="ml-auto hidden items-center gap-1 sm:flex" aria-hidden="true">
-          <kbd class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-shell-muted">Ctrl</kbd>
-          <kbd class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-shell-muted">K</kbd>
-        </span>
+        <kbd class="ml-auto hidden items-center gap-0.5 font-sans text-xs text-shell-muted sm:flex" aria-hidden="true">
+          <span class="flex" x-html="icon('command', 13)"></span>K
+        </kbd>
       </button>
       <button type="button" x-show="hasFolders" @click="toggleAllFolders()"
               :aria-label="anyFolderOpen ? L.collapseAll : L.expandAll" :title="anyFolderOpen ? L.collapseAll : L.expandAll"
@@ -143,7 +142,7 @@
               :class="modulesOpen ? 'bg-white/[0.08]' : ''">
         <span class="flex h-5 items-center text-accent-shell" x-html="icon(moduleOption.icon, 16)"></span>
         <span class="min-w-0 flex-1 text-pretty" x-text="moduleOption.title"></span>
-        <span class="flex h-5 shrink-0 items-center text-shell-muted" x-html="icon('chevrons-up-down', 14)"></span>
+        <span class="flex h-5 shrink-0 items-center text-shell-muted transition-transform duration-200" :class="modulesOpen ? 'rotate-180' : ''" x-html="icon('chevron-down', 14)"></span>
       </button>
       <div id="modules-panel" x-show="modulesOpen" x-cloak
            x-transition:enter="pop-enter" x-transition:enter-start="pop-from"
@@ -164,8 +163,11 @@
       </div>
     </div>
 
+    <!-- Under the module switcher: a line where the rows of the tree scroll out of sight. -->
+    <div x-show="modules.length" class="mx-4 mt-4 shrink-0 border-t border-white/[0.08]" aria-hidden="true"></div>
+
     <!-- Tree -->
-    <nav x-ref="sidebarNav" class="flex-1 overflow-y-auto px-4 pb-4" :class="modules.length ? 'mt-5' : 'mt-4'" :aria-label="L.navLabel">
+    <nav x-ref="sidebarNav" class="flex-1 overflow-y-auto px-4 pb-4" :class="modules.length ? 'pt-3' : 'mt-4'" :aria-label="L.navLabel">
       <ul>
         <template x-for="row in visibleRows" :key="row.key">
           <li class="py-0.5" :style="guideStyle(row.depth)">
@@ -184,7 +186,7 @@
                 <button type="button" @click="toggleFolder(row.key)" :aria-expanded="!!openFolders[row.key]"
                         :aria-label="t(row.title)"
                         class="flex min-h-9 w-8 shrink-0 items-center justify-end rounded-lg pr-3 text-shell-muted/60 hover:text-white">
-                  <span class="flex transition-transform duration-150" :class="openFolders[row.key] ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
+                  <span class="flex transition-transform duration-150" :class="openFolders[row.key] && folding !== row.key ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
                 </button>
               </div>
             </template>
@@ -195,7 +197,7 @@
                 <span x-show="row.icon" class="flex h-5 items-center text-shell-muted" x-html="icon(row.icon)"></span>
                 <span class="min-w-0 flex-1 text-pretty [overflow-wrap:anywhere]" x-text="t(row.title)"></span>
                 <span class="flex h-5 items-center text-shell-muted/60 transition-transform duration-150"
-                      :class="openFolders[row.key] ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
+                      :class="openFolders[row.key] && folding !== row.key ? 'rotate-90' : ''" x-html="icon('chevron-right', 14)"></span>
               </button>
             </template>
             <template x-if="!row.folder">
@@ -216,7 +218,8 @@
     </nav>
 
     <!-- Preferences: one trigger at the foot of the sidebar; the options open above it. -->
-    <div class="relative border-t border-white/[0.12] px-4 py-3" x-data="{ prefsOpen: false }"
+    <div class="mx-4 shrink-0 border-t border-white/[0.08]" aria-hidden="true"></div>
+    <div class="relative px-4 py-3" x-data="{ prefsOpen: false }"
          @click.outside="prefsOpen = false"
          @keydown.escape.stop="if (prefsOpen) { prefsOpen = false; $refs.prefsBtn.focus(); }">
       <div id="prefs-panel" x-show="prefsOpen" x-cloak role="group" :aria-label="L.preferences"

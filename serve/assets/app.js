@@ -1074,8 +1074,69 @@ function app() {
       this.toggleFolder(row.key);
     },
     toggleFolder(key) {
-      this.openFolders[key] = !this.openFolders[key];
-      this.saveFolders();
+      this.finishFold();
+      if (!this.openFolders[key]) {
+        this.unfoldNewRows();
+        this.openFolders[key] = true;
+        this.saveFolders();
+        return;
+      }
+      // The rows leave the page only after they have folded away.
+      const start = this.visibleRows.findIndex((row) => row.key === key);
+      const after = this.visibleRows.slice(start + 1);
+      const end = after.findIndex((row) => row.depth <= this.visibleRows[start].depth);
+      const rows = this.sidebarRows().slice(start + 1, end < 0 ? undefined : start + 1 + end);
+      const motion = this.foldRows(rows, false);
+      const close = () => {
+        this.finishFold = () => {};
+        this.onRowsChange(() => motion.forEach((m) => m.cancel()));
+        this.folding = '';
+        this.openFolders[key] = false;
+        this.saveFolders();
+      };
+      if (!motion.length) { close(); return; }
+      this.folding = key;
+      this.finishFold = close;
+      motion[0].onfinish = () => { if (this.finishFold === close) close(); };
+    },
+    folding: '', // the section that is folding away; its arrow already points to closed
+    finishFold() {}, // ends a running fold at once; replaced while there is one
+    sidebarRows() {
+      return this.$refs.sidebarNav ? [...this.$refs.sidebarNav.querySelectorAll('li')] : [];
+    },
+    /* Runs once, right after the list gains or loses rows and before the browser paints them.
+       $nextTick comes a frame too late: the rows would flash in their final place first. */
+    onRowsChange(run) {
+      const list = this.$refs.sidebarNav && this.$refs.sidebarNav.querySelector('ul');
+      if (!list) return;
+      const observer = new MutationObserver(() => { observer.disconnect(); run(); });
+      observer.observe(list, { childList: true });
+    },
+    /* Call before opening sections: the rows they add unroll, and the rows below make room. */
+    unfoldNewRows() {
+      const before = new Set(this.sidebarRows());
+      this.onRowsChange(() => {
+        // Another module, or the first load: the whole list is new, so nothing was unfolded.
+        if (![...before].some((row) => row.isConnected)) return;
+        this.foldRows(this.sidebarRows().filter((row) => !before.has(row)), true);
+      });
+    },
+    /* Moves one edge over the rows: they show above it, and the rows below travel with it. */
+    foldRows(rows, opening) {
+      if (!rows.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
+      const top = rows[0].offsetTop;
+      const last = rows[rows.length - 1];
+      const height = last.offsetTop + last.offsetHeight - top;
+      const all = this.sidebarRows();
+      const options = { duration: opening ? 260 : 200, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: opening ? 'none' : 'forwards' };
+      const play = (el, folded, unfolded) => el.animate(opening ? [folded, unfolded] : [unfolded, folded], options);
+      return [
+        ...rows.map((row) => {
+          const bottom = row.offsetTop + row.offsetHeight - top;
+          return play(row, { clipPath: `inset(0 0 ${bottom}px 0)` }, { clipPath: `inset(0 0 ${bottom - height}px 0)` });
+        }),
+        ...all.slice(all.indexOf(last) + 1).map((row) => play(row, { transform: `translateY(${-height}px)` }, { transform: 'none' })),
+      ];
     },
     /* The folders the sidebar shows now. */
     get scopeFolders() {
@@ -1245,9 +1306,13 @@ function app() {
     },
 
     openAncestors(path) {
+      this.finishFold();
       let changed = false;
       for (const key of this.ancestors[path] || []) {
-        if (!this.openFolders[key]) { this.openFolders[key] = true; changed = true; }
+        if (this.openFolders[key]) continue;
+        if (!changed) this.unfoldNewRows();
+        this.openFolders[key] = true;
+        changed = true;
       }
       if (changed) this.saveFolders();
     },
