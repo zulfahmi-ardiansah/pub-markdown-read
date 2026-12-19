@@ -114,13 +114,13 @@ Every key is optional. Most pages need only `title` and `description`; the `page
 
 | Key | What it does |
 | --- | --- |
-| `title` | The name of the page. Shown in the browser tab, and used for the page and the sidebar unless the keys below replace it. |
+| `title` | The name of the page. Used for the page, the browser tab and the sidebar unless the keys below replace it. |
 | `description` | What the page is about, in a sentence. Shown under the title unless `pageSubtitle` replaces it. |
 | `icon` | The icon of the page, shown in the sidebar. See [Icons](#icons). |
 | `tags` | Topics and search terms, on one line: `[setup, download]`. For other tools. |
 | `updated` | The date the content last changed, as `YYYY-MM-DD`. For other tools. |
 | `lang` | The language the page is written in, as a code such as `id` or `en`. For other tools. |
-| `pageTitle` | The large title at the top of the page. It replaces a `# Heading` on the first line, and the sidebar follows it unless `sidebarTitle` is set. |
+| `pageTitle` | The large title at the top of the page. It replaces a `# Heading` on the first line, the browser tab uses it too, and the sidebar follows it unless `sidebarTitle` is set. |
 | `pageSubtitle` | The text under the title. |
 | `sidebarTitle` | A title for the sidebar only. Useful when the full title is long. |
 | `sidebarIcon` | A different icon for the sidebar only. Rarely needed. |
@@ -135,7 +135,7 @@ When a key is missing or left empty, the next source in the row is used:
 | Page title | `pageTitle`, `title`, the `# Heading` on the first line, the sidebar title |
 | Text under the title | `pageSubtitle`, `description`, the paragraph right after a `# Heading` on the first line |
 | Sidebar | `sidebarTitle`, `pageTitle`, `title`, the first `# Heading`, the file name |
-| Browser tab | `title`, the first `# Heading`, the page title |
+| Browser tab | `pageTitle`, `title`, the first `# Heading`, the page title |
 
 For example, this page keeps its number in the file but shows "Upload Log" on the page and in the sidebar:
 

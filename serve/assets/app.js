@@ -1382,7 +1382,7 @@ function app() {
       let description = String(meta.pageSubtitle || meta.description || '');
       // Browser tab: the document's own title, which pageTitle does not change.
       const h1 = tokens.findIndex((t) => t.type === 'heading_open' && t.tag === 'h1' && t.level === 0);
-      const tabTitle = String(meta.title || (h1 >= 0 ? inlineToText(tokens[h1 + 1].content) : ''));
+      const tabTitle = String(meta.pageTitle || meta.title || (h1 >= 0 ? inlineToText(tokens[h1 + 1].content) : ''));
       let start = 0;
       if (tokens[0] && tokens[0].type === 'heading_open' && tokens[0].tag === 'h1') {
         if (!title) title = inlineToText(tokens[1].content);
