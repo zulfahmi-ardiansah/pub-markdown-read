@@ -10,6 +10,7 @@
     "bin",
     "lib",
     "serve",
+    "guides",
     "SCHEMA.md"
   ],
   "engines": {

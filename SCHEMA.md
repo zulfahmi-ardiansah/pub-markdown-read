@@ -117,7 +117,7 @@ Every key is optional. Most pages need only `title` and `description`; the `page
 | `title` | The name of the page. Used for the page, the browser tab and the sidebar unless the keys below replace it. |
 | `description` | What the page is about, in a sentence. Shown under the title unless `pageSubtitle` replaces it. |
 | `icon` | The icon of the page, shown in the sidebar. See [Icons](#icons). |
-| `tags` | Topics and search terms, on one line: `[setup, download]`. Used by the [search for AI assistants](README.md#ai-assistants-mcp), and for other tools. |
+| `tags` | Topics and search terms, on one line: `[setup, download]`. Used by the [search for AI assistants](guides/mcp.md), and for other tools. |
 | `updated` | The date the content last changed, as `YYYY-MM-DD`. For other tools. |
 | `lang` | The language the page is written in, as a code such as `id` or `en`. For other tools. |
 | `pageTitle` | The large title at the top of the page. It replaces a `# Heading` on the first line, the browser tab uses it too, and the sidebar follows it unless `sidebarTitle` is set. |
@@ -126,7 +126,7 @@ Every key is optional. Most pages need only `title` and `description`; the `page
 | `sidebarIcon` | A different icon for the sidebar only. Rarely needed. |
 | `sidebarOrder` | A number that sets the position in the sidebar. See [Ordering](#ordering). |
 
-**For other tools** means mada does not show the key to readers. Its [search for AI assistants](README.md#ai-assistants-mcp) matches `tags` and passes on `tags` and `updated`. `tags`, `updated` and `lang` are there for tools that read the same files, such as an AI assistant that searches your documents (RAG), which can use them to filter and to prefer recent pages. In mada, the language of a page always comes from its file name, so keep `lang` the same as that. See [Languages](#languages).
+**For other tools** means mada does not show the key to readers. Its [search for AI assistants](guides/mcp.md) matches `tags` and passes on `tags` and `updated`. `tags`, `updated` and `lang` are there for tools that read the same files, such as an AI assistant that searches your documents (RAG), which can use them to filter and to prefer recent pages. In mada, the language of a page always comes from its file name, so keep `lang` the same as that. See [Languages](#languages).
 
 When a key is missing or left empty, the next source in the row is used:
 
@@ -345,13 +345,13 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `sidebarLabels` | `"title"` or `"filename"` | `"title"` | What the sidebar shows. `"title"` uses the page and section titles described in [Pages](#pages) and [Sections](#sections-folders). `"filename"` uses the file names (without `.md`) and folder names exactly as they are, which suits folders of reports or test results whose names already say what they are. The `--sidebar-labels` option overrides it for one run. |
 | `sidebarCompact` | `true` or `false` | `false` | Shows a folder with one page as that page, and opens a section's `index.md` or `entry` from its own row. See [Compact sidebar](#compact-sidebar). |
 | `exclude` | list of names | none | Files and folders that are neither shown nor served, and that `mada build` leaves out. A name such as `"raw-images"` matches at any depth; `"guides/old"` is one path. Letter case is ignored. |
-| `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engines](README.md#search-engines). |
+| `indexing` | `true` or `false` | `false` | `true` lets search engines index the site. By default they are asked to leave it out. The `--publish` option does the same for one run. See [Search Engine Visibility](guides/deployment.md#search-engine-visibility). |
 | `mermaidAddons` | list of names | none | Extra diagram features to allow: `elk`, `tidy-tree`, `zenuml`, `logos`, `mdi`. See [Diagram add-ons](#diagram-add-ons). The `--mermaid-addons` option overrides it for one run. |
 | `nowrapColumns` | list of header texts | none | Table columns whose cells stay on one line, such as short codes, numbers and dates. A column is picked by its header text, case ignored, in every table of the site. A table that grows too wide scrolls sideways. On a site with two languages, list both headers: `["Code", "Kode"]`. The `--nowrap-columns` option overrides it for one run. |
 | `liveReload` | `true` or `false` | `true` | Whether open pages offer a refresh when files in the folder change. With `false`, edits show when a page is reloaded, which suits a site that others are reading. Has no effect on `mada build`. The `--no-live-reload` option does the same for one run. |
 | `port` | number from 0 to 65535 | `3000` | The port `mada` listens on. `0` picks a free one. A change takes effect the next time mada starts. Has no effect on `mada build`. The `--port` option overrides it for one run. |
 | `subtitleFromParagraph` | `true` or `false` | `true` | Whether a page without `pageSubtitle` or `description` shows the paragraph right after its `# Heading` as the subtitle. With `false`, that paragraph stays in the page and no subtitle is shown. The `--no-paragraph-subtitle` option does the same for one run. |
-| `password` | text (a hash) | none | Set with `--password` and removed with `--remove-password`. mada stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](README.md#password-protection). |
+| `password` | text (a hash) | none | Set with `--password` and removed with `--remove-password`. mada stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](guides/deployment.md#password-protection). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |
 | `labels` | object | built in | Your own interface text. See [Labels](#labels). |
 
