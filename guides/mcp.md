@@ -8,7 +8,7 @@ Return to [README.md](../README.md) for the quick start, or see [deployment.md](
 
 ## Connecting MCP Clients
 
-Any MCP client that supports Streamable HTTP can connect using your site's URL and port. Omit the `X-Mada-Password` header if the site has no password; otherwise pass the site password.
+Any MCP client that supports Streamable HTTP can connect using your site's URL and port. Omit the `X-API-Key` header if the site has no password; otherwise pass the site password.
 
 ### Claude Code
 
@@ -17,7 +17,7 @@ Any MCP client that supports Streamable HTTP can connect using your site's URL a
 claude mcp add --transport http my-docs http://localhost:3000/mcp
 
 # Password-protected site
-claude mcp add --transport http my-docs http://localhost:3000/mcp --header "X-Mada-Password: <password>"
+claude mcp add --transport http my-docs http://localhost:3000/mcp --header "X-API-Key: <password>"
 ```
 
 ### Antigravity CLI
@@ -29,7 +29,7 @@ Place options before the server name:
 agy mcp add my-docs http://localhost:3000/mcp
 
 # Password-protected site
-agy mcp add --header "X-Mada-Password: <password>" my-docs http://localhost:3000/mcp
+agy mcp add --header "X-API-Key: <password>" my-docs http://localhost:3000/mcp
 ```
 
 ### Antigravity Manual Configuration
@@ -41,14 +41,14 @@ Add the server to `~/.gemini/config/mcp_config.json` globally, or to `.agents/mc
   "mcpServers": {
     "my-docs": {
       "serverUrl": "http://localhost:3000/mcp",
-      "headers": { "X-Mada-Password": "<password>" }
+      "headers": { "X-API-Key": "<password>" }
     }
   }
 }
 ```
 
 > [!CAUTION]
-> Never commit a project `mcp_config.json` file containing a live `X-Mada-Password` value to version control.
+> Never commit a project `mcp_config.json` file containing a live `X-API-Key` value to version control.
 
 ---
 
@@ -75,5 +75,5 @@ When exposing `/mcp` on shared networks or private documentation, follow these s
 
 - Failed `/mcp` authentication attempts count toward the **same 10-attempt rate limit** (per IP within 15 minutes) as the web sign-in page.
 - Passwords used with `/mcp` must contain **ASCII-only characters** (plain letters, digits, and symbols) because HTTP headers do not transport non-ASCII characters reliably.
-- Plain HTTP transmits the `X-Mada-Password` header unencrypted, so place **mada** behind an **HTTPS reverse proxy** whenever the site is reachable beyond `127.0.0.1`.
+- Plain HTTP transmits the `X-API-Key` header unencrypted, so place **mada** behind an **HTTPS reverse proxy** whenever the site is reachable beyond `127.0.0.1`.
 - Text retrieved by an assistant is forwarded to **that assistant's AI provider**, so confirm your organization permits sharing the folder's contents with that provider before connecting private docs.

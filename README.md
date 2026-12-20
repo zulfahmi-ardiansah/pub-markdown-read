@@ -77,7 +77,7 @@ claude mcp add --transport http my-docs http://localhost:3000/mcp
 agy mcp add my-docs http://localhost:3000/mcp
 ```
 
-For password-protected sites, append `--header "X-Mada-Password: <password>"` (placed before the server name in `agy mcp add`). Connected clients receive two read-only tools: `search_docs` returns ranked excerpts with heading anchor links, and `read_page` returns full raw Markdown.
+For password-protected sites, append `--header "X-API-Key: <password>"` (placed before the server name in `agy mcp add`). Connected clients receive two read-only tools: `search_docs` returns ranked excerpts with heading anchor links, and `read_page` returns full raw Markdown.
 
 See [guides/mcp.md](guides/mcp.md) for manual `mcp_config.json` setup, search weighting tips, rate limits, and privacy guidance.
 
