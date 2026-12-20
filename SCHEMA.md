@@ -323,6 +323,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
   "nowrapColumns": ["No", "Code", "Priority"],
   "liveReload": true,
   "port": 3000,
+  "url": "https://example.com/docs/",
   "subtitleFromParagraph": true,
   "i18n": { "defaultLanguage": "id", "languages": ["id", "en"] },
   "labels": { "en": { "search": "Find" } }
@@ -350,6 +351,7 @@ The interface text (buttons, menus and messages) is built in for Indonesian (`id
 | `nowrapColumns` | list of header texts | none | Table columns whose cells stay on one line, such as short codes, numbers and dates. A column is picked by its header text, case ignored, in every table of the site. A table that grows too wide scrolls sideways. On a site with two languages, list both headers: `["Code", "Kode"]`. The `--nowrap-columns` option overrides it for one run. |
 | `liveReload` | `true` or `false` | `true` | Whether open pages offer a refresh when files in the folder change. With `false`, edits show when a page is reloaded, which suits a site that others are reading. Has no effect on `mada build`. The `--no-live-reload` option does the same for one run. |
 | `port` | number from 0 to 65535 | `3000` | The port `mada` listens on. `0` picks a free one. A change takes effect the next time mada starts. Has no effect on `mada build`. The `--port` option overrides it for one run. |
+| `url` | full web address | taken from the request | The address readers open, including any path. Set it when a reverse proxy serves the site under a path such as `/docs/`, so the links AI assistants receive over MCP include that path. It takes precedence over the `X-Forwarded-Prefix` header a proxy may send. Has no effect on `mada build`. See [Behind a Reverse Proxy](guides/mcp.md#behind-a-reverse-proxy). |
 | `subtitleFromParagraph` | `true` or `false` | `true` | Whether a page without `pageSubtitle` or `description` shows the paragraph right after its `# Heading` as the subtitle. With `false`, that paragraph stays in the page and no subtitle is shown. The `--no-paragraph-subtitle` option does the same for one run. |
 | `password` | text (a hash) | none | Set with `--password` and removed with `--remove-password`. mada stores a scrypt hash, never the password itself. Readers then sign in before they see the site. Don't write a password here by hand: mada refuses to start until the value is a hash it made. See [Password Protection](guides/deployment.md#password-protection). |
 | `i18n` | object | English only | The site's languages. See [Languages](#languages). |

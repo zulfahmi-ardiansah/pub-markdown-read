@@ -505,6 +505,8 @@ function serve(opts) {
   const root = resolveRoot(opts.folder);
   const settings = readSettingsOrExit(root, opts.overrides);
   const listenPort = resolvePort(opts, settings);
+  const publicUrl = site.resolveUrl(settings);
+  if (publicUrl === null) fail(`invalid "url" in mada.json: ${JSON.stringify(settings.url)}. Use a full address such as "https://example.com/docs/".`);
   const watcher = live.watchFolder(root);
   const sidebar = cache.sidebarCache(root, watcher, (msg) => console.warn(`mada: ${msg}`));
   const { scan } = sidebar.get(settings); // also reads every page once, so the first readers wait less
@@ -529,7 +531,7 @@ function serve(opts) {
     else console.log(watcher.enabled
       ? '  Watching for changes: open pages offer a refresh when files change.'
       : `  Not watching for changes (${watcher.reason}); reload the page to see edits.`);
-    console.log(`  AI assistants can search it over MCP: ${urls[0]}mcp`);
+    console.log(`  AI assistants can search it over MCP: ${publicUrl ? `${publicUrl}/` : urls[0]}mcp`);
     console.log(`  ${indexingNote(settings)}`);
     if (settings.password) {
       console.log('  Password protected: readers sign in first.');

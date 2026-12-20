@@ -15,6 +15,7 @@ Use this guide to diagnose common errors, review operational boundaries, and ins
 | `mada: no permission to use port 80` | Binding to ports below 1024 requires elevated privileges. | Run as administrator (`sudo` on Linux/macOS), or listen on a high port such as `8080` behind a reverse proxy. |
 | Other devices cannot open the site | **mada** binds to `127.0.0.1` by default. | Start with `--host 0.0.0.0`, connect via the printed `Network:` URL, and allow the port in your firewall. |
 | Page says `"this site is not served under that host name"` | The request carried an unrecognized `Host` header (HTTP 421), blocked to guard against DNS rebinding. | Pass `--allowed-host docs.example.com` for any legitimate reverse proxy or local DNS domain. |
+| Page links from an AI assistant miss a path such as `/docs/` | A reverse proxy drops the path before forwarding, so **mada** cannot see it. | Set `"url": "https://example.com/docs/"` in `mada.json`, or have the proxy send `X-Forwarded-Prefix: /docs`. |
 
 ### Configuration and Content
 

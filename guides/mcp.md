@@ -50,6 +50,29 @@ Add the server to `~/.gemini/config/mcp_config.json` globally, or to `.agents/mc
 > [!CAUTION]
 > Never commit a project `mcp_config.json` file containing a live `X-API-Key` value to version control.
 
+### Behind a Reverse Proxy
+
+When a proxy serves the site under a path, such as `https://example.com/docs/`, connect clients to `https://example.com/docs/mcp`. Proxies usually drop the path before forwarding, so page links would point at `https://example.com/#/...` and miss `/docs/`. Tell **mada** the path in either of two ways:
+
+- **In `mada.json`**, set the full public address. Every link then uses it, whichever address the client connected to:
+
+  ```json
+  { "url": "https://example.com/docs/" }
+  ```
+
+- **In the proxy**, send the path in `X-Forwarded-Prefix`. Links then follow the address each client connected to, which suits a site with several addresses. In nginx:
+
+  ```nginx
+  location /docs/ {
+      proxy_pass http://127.0.0.1:3000/;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header X-Forwarded-Prefix /docs;
+  }
+  ```
+
+When both are present, `url` wins. With a custom domain, also start **mada** with `--allowed-host example.com`.
+
 ---
 
 ## Available Tools and Search Behavior
