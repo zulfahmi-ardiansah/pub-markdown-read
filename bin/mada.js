@@ -41,7 +41,7 @@ const HELP = `mada ${pkg.version}: serve a folder of Markdown as a documentation
 Usage
   mada [folder] [options]          serve the folder (default: the current folder)
   mada build [folder] [--out dir]  write a static site (default: ./dist)
-  mada ps                          list the sites running in the background
+  mada ps                          list the sites running in the background, with their CPU and RAM use
   mada stop [folder]               stop the background site of the folder (default: the
                                    current folder); --all stops every one
 
@@ -491,7 +491,7 @@ function urlsFor(host, port) {
 }
 
 function openBrowser(url) {
-  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+  const [cmd, args] = process.platform === 'win32' ? [background.system32('cmd.exe'), ['/c', 'start', '', url]]
     : process.platform === 'darwin' ? ['open', [url]]
     : ['xdg-open', [url]];
   try {
@@ -623,8 +623,13 @@ const DETACH_OWN = new Set(['-d', '--detach', '-o', '--open', '--password', '--r
 async function listBackground() {
   const running = await background.list();
   if (!running.length) return console.log('\n  No mada site is running in the background.\n');
-  const rows = [['PROCESS', 'ADDRESS', 'UP', 'FOLDER'],
-    ...running.map((r) => [String(r.pid), r.url, uptime(Date.now() - r.started), r.folder])];
+  const usage = await background.usage(running.map((r) => r.pid));
+  const rows = [['PROCESS', 'ADDRESS', 'UP', 'CPU', 'RAM', 'FOLDER'],
+    ...running.map((r) => {
+      const used = usage.get(r.pid);
+      return [String(r.pid), r.url, uptime(Date.now() - r.started), used ? `${used.cpu.toFixed(1)}%` : '-',
+        used ? `${Math.round(used.memory / 1048576)} MB` : '-', r.folder];
+    })];
   const widths = rows[0].map((_, col) => Math.max(...rows.map((row) => row[col].length)));
   console.log('');
   for (const row of rows) console.log('  ' + row.map((cell, col) => (col < row.length - 1 ? cell.padEnd(widths[col]) : cell)).join('   '));

@@ -27,9 +27,11 @@ Starting a detached server prints the normal startup summary followed by its pro
 Running `mada ps` lists every active background instance:
 
 ```text
-  PROCESS   ADDRESS                  UP     FOLDER
-  26224     http://localhost:3000/   2h 5m  /home/you/docs
+  PROCESS   ADDRESS                  UP      CPU    RAM     FOLDER
+  26224     http://localhost:3000/   2h 5m   0.0%   58 MB   /home/you/docs
 ```
+
+`CPU` is the current use as a share of one processor core, so it can exceed 100%. `RAM` is the physical memory the process holds. A `-` means the system did not let **mada** read the value.
 
 You can also terminate a server directly using `kill <PID>` on macOS and Linux or `taskkill /F /PID <PID>` on Windows. Startup failures, such as an occupied port, print the error reason and exit with status `1`.
 
