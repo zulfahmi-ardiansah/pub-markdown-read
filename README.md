@@ -29,6 +29,7 @@ See [Usage](#usage) to get started, or [SCHEMA.md](SCHEMA.md) to learn how pages
 - **Mobile:** the sidebar becomes a drawer, and every control has a touch-sized target.
 - **Privacy:** search engines are asked to stay away unless you add `--publish`. See [Search Engines](#search-engines).
 - **Live reload:** while mada serves a folder, open pages notice when a file changes and offer a refresh.
+- **AI assistants:** Claude, Antigravity and other MCP clients can search and read the site at `/mcp`. See [AI Assistants (MCP)](#ai-assistants-mcp).
 - **Password:** `--password` puts the site behind a password, storing only a scrypt hash of it. See [Password Protection](#password-protection).
 
 ### What mada serves
@@ -416,6 +417,52 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 
 ---
 
+## AI Assistants (MCP)
+
+While mada serves a folder, AI assistants can search and read it over [MCP](https://modelcontextprotocol.io) at `/mcp`, on the same port as the site. mada finds the text and the assistant writes the answer, so mada itself needs no AI service or key.
+
+Any MCP client that supports HTTP servers (Streamable HTTP) can connect. Use your site's address and port. If the site has no password, leave the header out; otherwise it holds the same password as the sign-in page.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http my-docs http://localhost:3000/mcp --header "X-Mada-Password: <password>"
+```
+
+**Antigravity CLI**, where the options come before the name:
+
+```bash
+agy mcp add --header "X-Mada-Password: <password>" my-docs http://localhost:3000/mcp
+```
+
+**Antigravity**, by hand: add the site to `~/.gemini/config/mcp_config.json` for every project, or to `.agents/mcp_config.json` in one project's folder. The address goes in `serverUrl`:
+
+```json
+{
+  "mcpServers": {
+    "my-docs": {
+      "serverUrl": "http://localhost:3000/mcp",
+      "headers": { "X-Mada-Password": "<password>" }
+    }
+  }
+}
+```
+
+Don't commit a project's `mcp_config.json` with a password in it.
+
+| Tool | What it returns |
+| --- | --- |
+| `search_docs` | The sections that match best, each with its text, the page's path and a link to the heading. |
+| `read_page` | A whole page as Markdown. Long pages come in parts. |
+
+- **What it can reach:** the same pages as a reader of the site. Files in `exclude` stay closed. Pages that `pages` leaves out are not searched.
+- **How it matches:** by word, not by meaning. `tags` and `description` in the front matter count too, so synonyms there help a page to be found.
+- **Password:** wrong passwords count towards the same limit as the sign-in page. Your MCP client stores the password in its own settings. Over plain HTTP it crosses the network unencrypted, like a sign-in does, so use HTTPS beyond this computer. A password for `/mcp` can only use plain letters, digits and symbols (ASCII), because headers carry nothing else reliably.
+- **Privacy:** the assistant sends the text it finds to its AI provider. Check that this is allowed for your documents.
+- **Static sites:** `mada build` writes no `/mcp`, because it needs the server.
+
+---
+
 ## Project Structure
 
 ```text
@@ -425,6 +472,7 @@ What you type is not shown, and the password needs at least 8 characters. mada t
 │   ├── site.js           folder scan, mada.json settings and the rules for which files are served
 │   ├── live.js           watches the folder and tells open pages when it changes
 │   ├── cache.js          keeps settings, the sidebar and compressed files in memory until they change
+│   ├── mcp.js            search and page reading for AI assistants, at /mcp
 │   ├── auth.js           password hashing, sign-in sessions and the sign-in page
 │   └── background.js     keeps track of sites started with -d, for mada ps and mada stop
 ├── serve/

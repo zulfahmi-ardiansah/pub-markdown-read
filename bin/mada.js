@@ -13,6 +13,7 @@
  * the folder are reachable (see isPublicFile in lib/site.js); hidden files never are.
  * Search engines are asked to stay away unless --publish (or "indexing": true) says otherwise.
  * With a password in mada.json, every request needs a signed-in session (lib/auth.js).
+ * AI assistants can search and read the pages at /mcp, behind the same password (lib/mcp.js).
  * --detach starts the server as a separate process and returns; lib/background.js keeps track of it.
  * No dependencies: Node's own http, fs and path.
  */
@@ -29,6 +30,7 @@ const live = require('../lib/live');
 const auth = require('../lib/auth');
 const cache = require('../lib/cache');
 const background = require('../lib/background');
+const mcp = require('../lib/mcp');
 const pkg = require('../package.json');
 
 const VIEWER_DIR = path.join(__dirname, '..', 'serve');
@@ -86,7 +88,8 @@ Options
   -v, --version     show the version
 
 Settings are read from mada.json in the folder (all optional). While serving, open pages
-offer a refresh when files in the folder change.
+offer a refresh when files in the folder change. AI assistants can search the site over
+MCP at /mcp on the same port.
 
 Examples
   mada .                     serve the current folder on http://localhost:3000
@@ -371,6 +374,7 @@ function createHandler(root, opts, watcher, sidebar, initialSettings) {
   const { overrides } = opts;
   const gate = auth.createGate();
   const hostAllowed = hostChecker(opts.allowedHosts);
+  const assistants = mcp.createServer(root, sidebar, (settings) => settings.name || path.basename(root));
   const readSettings = cache.settingsReader(root);
   let lastGood = initialSettings; // the settings of the last mada.json that could be read
   let lastRead; // the parsed mada.json behind lastGood: the same object while the file is unchanged
@@ -423,6 +427,9 @@ function createHandler(root, opts, watcher, sidebar, initialSettings) {
     if (!site.isIndexed(settings)) headers['X-Robots-Tag'] = 'noindex, nofollow';
 
     if (pathname === '/robots.txt' && readOnly) return send(req, res, 200, site.robotsTxt(settings), { ...headers, ...text });
+    if (pathname === mcp.MCP_PATH) {
+      return assistants.handle(req, res, { settings, headers, authorize: hash && (() => gate.authorize(req, hash)) });
+    }
     const branding = site.brandingPaths(settings); // the sign-in page shows the logo before sign-in
     if (hash && !branding.includes(pathname) && gate.intercept(req, res, pathname, { hash, settings, root, headers })) return;
     if (!readOnly) return send(req, res, 405, 'Method not allowed', { ...text, Allow: 'GET, HEAD' });
@@ -522,6 +529,7 @@ function serve(opts) {
     else console.log(watcher.enabled
       ? '  Watching for changes: open pages offer a refresh when files change.'
       : `  Not watching for changes (${watcher.reason}); reload the page to see edits.`);
+    console.log(`  AI assistants can search it over MCP: ${urls[0]}mcp`);
     console.log(`  ${indexingNote(settings)}`);
     if (settings.password) {
       console.log('  Password protected: readers sign in first.');

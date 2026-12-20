@@ -117,7 +117,7 @@ Every key is optional. Most pages need only `title` and `description`; the `page
 | `title` | The name of the page. Used for the page, the browser tab and the sidebar unless the keys below replace it. |
 | `description` | What the page is about, in a sentence. Shown under the title unless `pageSubtitle` replaces it. |
 | `icon` | The icon of the page, shown in the sidebar. See [Icons](#icons). |
-| `tags` | Topics and search terms, on one line: `[setup, download]`. For other tools. |
+| `tags` | Topics and search terms, on one line: `[setup, download]`. Used by the [search for AI assistants](README.md#ai-assistants-mcp), and for other tools. |
 | `updated` | The date the content last changed, as `YYYY-MM-DD`. For other tools. |
 | `lang` | The language the page is written in, as a code such as `id` or `en`. For other tools. |
 | `pageTitle` | The large title at the top of the page. It replaces a `# Heading` on the first line, the browser tab uses it too, and the sidebar follows it unless `sidebarTitle` is set. |
@@ -126,7 +126,7 @@ Every key is optional. Most pages need only `title` and `description`; the `page
 | `sidebarIcon` | A different icon for the sidebar only. Rarely needed. |
 | `sidebarOrder` | A number that sets the position in the sidebar. See [Ordering](#ordering). |
 
-**For other tools** means mada does not show or use the key. `tags`, `updated` and `lang` are there for tools that read the same files, such as an AI assistant that searches your documents (RAG), which can use them to filter and to prefer recent pages. In mada, the language of a page always comes from its file name, so keep `lang` the same as that. See [Languages](#languages).
+**For other tools** means mada does not show the key to readers. Its [search for AI assistants](README.md#ai-assistants-mcp) matches `tags` and passes on `tags` and `updated`. `tags`, `updated` and `lang` are there for tools that read the same files, such as an AI assistant that searches your documents (RAG), which can use them to filter and to prefer recent pages. In mada, the language of a page always comes from its file name, so keep `lang` the same as that. See [Languages](#languages).
 
 When a key is missing or left empty, the next source in the row is used:
 
