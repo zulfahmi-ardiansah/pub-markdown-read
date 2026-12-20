@@ -120,9 +120,9 @@ For local development or air-gapped environments without GitHub access, choose o
 | :--- | :--- | :--- |
 | **Linked workspace** | Contributing to **mada** so local edits apply immediately | `npm link` (from the repository root) |
 | **Local directory** | Machines without internet access to GitHub | `npm install -g /path/to/pub-markdown-read` |
-| **Packed tarball** | Distributing a fixed snapshot across offline machines | `npm install -g /path/to/mada-0.9.0.tgz` |
+| **Packed tarball** | Distributing a fixed snapshot across offline machines | `npm install -g /path/to/mada-0.10.0.tgz` |
 
-Run `npm pack` from the repository root to create `mada-0.9.0.tgz` (roughly 119 kB), bundling the CLI, viewer assets, `README.md`, `SCHEMA.md`, and these guides.
+Run `npm pack` from the repository root to create `mada-0.10.0.tgz` (roughly 119 kB), bundling the CLI, viewer assets, `README.md`, `SCHEMA.md`, and these guides.
 
 ### Updating and Removing mada
 
@@ -138,10 +138,10 @@ npm does not automatically update packages installed from GitHub URLs. Re-runnin
 | Installation Method | Update Command |
 | :--- | :--- |
 | Global (latest `master`) | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/heads/master.tar.gz` |
-| Global (release tag) | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.9.0.tar.gz` |
-| Project dev dependency | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read#v0.9.0` |
+| Global (release tag) | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.10.0.tar.gz` |
+| Project dev dependency | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read#v0.10.0` |
 | `npm link` or local folder | `git pull` inside the **mada** repository folder |
-| Packed tarball | `npm install -g /path/to/mada-0.9.0.tgz` (with the newer archive) |
+| Packed tarball | `npm install -g /path/to/mada-0.10.0.tgz` (with the newer archive) |
 
 Confirm the upgrade with `mada --version`. Inside a project, commit both `package.json` and `package-lock.json` so teammates receive the new version on their next `npm install`.
 

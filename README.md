@@ -1,6 +1,6 @@
 # mada: Markdown Folders as Documentation Sites
 
-![Version](https://img.shields.io/badge/version-0.9.0-blue?style=flat-square) ![Language](https://img.shields.io/badge/language-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Node](https://img.shields.io/badge/node-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![Dependencies](https://img.shields.io/badge/dependencies-0-success?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.10.0-blue?style=flat-square) ![Language](https://img.shields.io/badge/language-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Node](https://img.shields.io/badge/node-18%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![Dependencies](https://img.shields.io/badge/dependencies-0-success?style=flat-square)
 
 **mada** turns any folder of plain Markdown files into a documentation site with a sidebar, full-text search, light and dark themes, and multilingual support. As a **zero-dependency Node.js command**, it skips project scaffolding, build pipelines, and theme packages to deliver three workflows out of the box:
 
@@ -135,7 +135,7 @@ Beyond the global `master` archive in [Quick Start](#quick-start), you can pin a
 
 | Target | Command |
 | :--- | :--- |
-| **Global (release tag)** | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.9.0.tar.gz` |
+| **Global (release tag)** | `npm install -g https://github.com/zulfahmi-ardiansah/pub-markdown-read/archive/refs/tags/v0.10.0.tar.gz` |
 | **Project dev dependency** | `npm install --save-dev github:zulfahmi-ardiansah/pub-markdown-read` |
 
 > [!WARNING]
